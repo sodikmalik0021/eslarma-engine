@@ -348,7 +348,8 @@ DIRECTOR_RULES = """You are the director of eslarma.uz reels and you work exactl
      a child reaching = impatience; prison door open but nobody leaves = refusing to leave before the name is cleared.
    - A quoted wrong view is shown as a mistake; a dua -> library scene "dua"; the Prophet's words -> "green_dome" or library "green_dome_night".
 3. A LIBRARY SCENE may be used instead of parts when it shows the meaning exactly (janoza, dua, prayer, grave, quarrel, lie, pay_debt...).
-4. Never draw the Prophet, companions or any face; max 3 props and 2 actors; labels: 1-2 Uzbek words in CAPITALS, only when the words name it.
+4. Never draw the Prophet, companions or any face; max 3 props and 2 actors. No words on the screen: the PICTURE must say it
+   (a label is allowed only on a calendar, scroll, debt paper or milestone, max 12 letters). Do not repeat the same composition.
 5. Change the shot type often (wide -> detail -> medium), never the same picture twice in a row unless the phrase continues.
 EXAMPLE (reel 0018):
  "Vaqti kelmadi degani" -> {"type":"wide","scene":"","setting":"desert","props":[{"name":"city_gate","state":"closed","slot":"center","depth":"far"},{"name":"camel","slot":"left","depth":"mid"}],"actors":[{"kind":"man","action":"stand","slot":"left2","back":true}]}
@@ -710,8 +711,12 @@ def cmd_plan(src):
             if d.get("scene") in scenelib.SCENES:
                 sh["scene"] = d["scene"]
             else:
+                # no big words on the screen (bashar.uz shows none): only a short label on a thing that carries writing
+                for q in d.get("props", []):
+                    lab = str(q.get("label") or "").strip()
+                    q["label"] = lab[:12] if q.get("name") in ("calendar", "scroll", "debt", "milestone", "badge", "crossed_badge") and len(lab) <= 12 else ""
                 sh.update(scene="composed", setting=d.get("setting"), props=d.get("props", []), actors=d.get("actors", []),
-                          text=str(d.get("text") or "")[:28], camera=d.get("camera") or "push", particles="")
+                          text="", camera=d.get("camera") or "push", particles="")
             shots.append(sh)
             continue
         if i in pics:  # the picture of exactly these words
