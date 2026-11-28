@@ -138,17 +138,22 @@ def corner_logo(fr):
     global _corner
     if _corner is None:
         import os
-        lp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo.png")
-        k = 104
-        lg = Image.open(lp).convert("RGBA").resize((k, k), Image.LANCZOS)
-        m = Image.new("L", (k, k), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, k - 1, k - 1], radius=26, fill=232)
-        lg.putalpha(m)
-        a = np.array(lg).astype(np.float32)
-        _corner = (cv2.cvtColor(a[..., :3].astype(np.uint8), cv2.COLOR_RGB2BGR).astype(np.float32), (a[..., 3:] / 255.0))
-    rgb, al = _corner
-    k = rgb.shape[0]; x, y = W - 44 - k, 70
-    roi = fr[y:y + k, x:x + k].astype(np.float32)
-    fr[y:y + k, x:x + k] = (roi * (1 - al) + rgb * al).astype(np.uint8)
+        # only the white arch of the logo, no background (owner 2026-11-29); a soft shadow keeps it visible on light scenes
+        lp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo_arch.png")
+        lg = Image.open(lp).convert("RGBA")
+        h = 96; w = round(lg.width * h / lg.height)
+        lg = lg.resize((w, h), Image.LANCZOS)
+        pad = 14
+        al = np.zeros((h + 2 * pad, w + 2 * pad), np.float32)
+        al[pad:pad + h, pad:pad + w] = np.array(lg)[..., 3] / 255.0
+        sh = cv2.GaussianBlur(al, (0, 0), 4) * 0.45
+        _corner = (al[..., None] * 0.95, sh[..., None])
+    al, sh = _corner
+    hh, ww = al.shape[:2]; x, y = W - 40 - ww, 56
+    roi = fr[y:y + hh, x:x + ww].astype(np.float32)
+    roi = roi * (1 - sh)                       # shadow
+    roi = roi * (1 - al) + 255.0 * al          # white arch
+    fr[y:y + hh, x:x + ww] = roi.astype(np.uint8)
     return fr
 
 
