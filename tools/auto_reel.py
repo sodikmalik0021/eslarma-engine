@@ -587,8 +587,10 @@ def cmd_plan(src):
         cover_pic = pr.get("cover") if pic_ok(pr.get("cover")) else None
     print(f"own pictures: {len(pics)} of {len(ph)}")
 
-    def fresh():  # topic scenes that still have an unseen painting
-        return [s for s in theme if any(v not in shown for v in art_prompts.ART.get(s, []))]
+    art_off = settings().get("art_on") == "0"
+
+    def fresh():  # topic scenes (with paintings: only those that still have an unseen painting)
+        return list(theme) if art_off else [s for s in theme if any(v not in shown for v in art_prompts.ART.get(s, []))]
     pick = {int(x["i"]): x for x in r["scenes"]}
     # 2b. a second look: does each chosen scene really show the meaning? a wrong one is dropped, never shown
     desc = dict(l[2:].split(": ", 1) for l in scenelib.catalog().splitlines() if l.startswith("- ") and ": " in l)
@@ -597,8 +599,22 @@ def cmd_plan(src):
                 lambda x: isinstance(x, dict) and isinstance(x.get("checks"), list) and len(x["checks"]) >= 0.9 * len(chk), 1500) if chk else (None, None)
     bad = {int(y["i"]) for y in (vr or {}).get("checks", []) if str(y.get("i", "")).isdigit() and y.get("fits") is False}
     vr_scenes = {i: pick[i]["scene"] for i in chk}
-    for i in bad:
-        pick[i]["scene"] = "none"
+    if bad:
+        rr, _ = ask(f"{PICK_RULES}\n\nSCENES\n{scenelib.catalog()}\n\nWHOLE SPEECH: {speech}\n\nThe first choice did NOT show the meaning of these phrases. "
+                    "Choose ANOTHER scene for each (never the rejected one), or \"none\" if really nothing fits:\n" +
+                    "\n".join(f"{i}: {ph[i]['text']}   || MEANING: {mean.get(i, {}).get('ru', '?')}   || rejected: {pick[i]['scene']}" for i in sorted(bad)),
+                    lambda x: isinstance(x, dict) and isinstance(x.get("scenes"), list), 1500)
+        second = {int(y["i"]): y.get("scene") for y in (rr or {}).get("scenes", []) if str(y.get("i", "")).isdigit()}
+        for i in bad:
+            alt = second.get(i)
+            pick[i]["scene"] = alt if alt in scenelib.SCENES and alt != vr_scenes.get(i) else "none"
+        print("second choice:", {i: pick[i]["scene"] for i in sorted(bad)})
+    for i in range(len(ph)):  # what the analysis knows for sure: a dua is shown as a dua, a hadith with the Prophet's mosque
+        rl = role.get(i, {}).get("role")
+        if rl == "dua":
+            pick[i]["scene"] = "dua"
+        elif rl == "hadith_or_ayah" and pick[i]["scene"] in ("none", "question"):
+            pick[i]["scene"] = "green_dome_night"
     doubts = [i for i in range(len(ph)) if len(ph[i]["text"].split()) >= 2 and norm(ph[i]["text"]) not in taught and (i in bad or mean.get(i, {}).get("sure", 0) < 0.7)]
     plan["unclear"] = [{"i": i, "uz": ph[i]["text"], "ru": mean.get(i, {}).get("ru", ""), "why": "no fitting picture" if i in bad else "meaning unclear"} for i in doubts]
     # the owner is NOT asked (his wish 2026-11-28): a phrase without a fitting picture keeps the previous / topic picture,
@@ -635,9 +651,11 @@ def cmd_plan(src):
                 none.append(p["text"])
             if fresh() and (not shots or p["start"] - shots[-1]["start"] >= 2.4):  # no picture of its own: show the topic of the speech
                 sc = fresh()[len(shots) % len(fresh())]
-            elif shots:  # keep the previous picture rather than show something unrelated
+            elif shots and p["start"] - shots[-1]["start"] < 4.0:  # keep the previous picture for a short filler only
                 shots[-1]["says"] += " " + p["text"]
                 continue
+            elif theme:
+                sc = theme[len(shots) % len(theme)]
             else:
                 sc = "question"
         if sc == "calendar_day" and not label:
@@ -647,7 +665,7 @@ def cmd_plan(src):
             shots[-1]["says"] += " " + p["text"]
             continue
         vis = art_prompts.choose(sc, shown)
-        if vis in shown:  # every variant was already seen: another picture of the topic, else keep the previous one
+        if vis in shown and not art_off:  # every variant was already seen: another picture of the topic, else keep the previous one
             if fresh():
                 sc = fresh()[0]; vis = art_prompts.choose(sc, shown)
             elif shots:
@@ -671,7 +689,7 @@ def cmd_plan(src):
                 shown.append(alt); c["visual"] = alt; c["fresh"] = True
             full.append(c)
     weak = [s["says"] for s in shots if not s["visual"]]
-    if len(weak) > 0.15 * len(shots):
+    if len(weak) > 0.15 * len(shots) and not art_off:  # drawn scenes need no painting description
         flags.append(f"fallback-like: {len(weak)} shots have no usable painting description")
     plan["shots"] = full
     cv, _ = ask("One painting will be the COVER of this reel. Choose the ONE scene that shows the meaning of the whole speech together with its title at first glance.\n"

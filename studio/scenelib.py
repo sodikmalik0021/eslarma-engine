@@ -292,6 +292,28 @@ def enemy(u, seed, label): return outdoor(u, up(warning(850, 1060, 1.0), 850, 10
 def take_money(u, seed, label): return outdoor(u, dirt_road(760, 1300, 800) + coins(900, 1500, 1.5), [walk(420, 690, 1.7, 1.0, FEET, 1390, 3.4)], seed, far="", grass=False, fg="bush")
 
 
+# ---------------- added 2026-11-28 for meanings the library could not show ----------------
+def bier(x, y, s=1.0):
+    """janoza: the covered body on a wooden bier (tobut), green cloth"""
+    return (f'<g transform="translate({x},{y}) scale({s})">'
+            f'<rect x="-230" y="-30" width="460" height="26" rx="6" fill="#8a6a48" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M-200 -30 Q-210 -120 -120 -130 L120 -130 Q210 -120 200 -30Z" fill="#3f7a5a" stroke="{INK}" stroke-width="3"/>'
+            f'<path d="M-150 -60 Q0 -78 150 -60" fill="none" stroke="#e3d28a" stroke-width="5"/>'
+            f'<rect x="-200" y="-4" width="16" height="70" fill="#7a5b3d" stroke="{INK}" stroke-width="2"/><rect x="184" y="-4" width="16" height="70" fill="#7a5b3d" stroke="{INK}" stroke-width="2"/></g>')
+
+
+@scene("janoza (funeral prayer), the deceased, people pray for the dead", "janoza janozasini janozasi mayyit mayyitning tobut")
+def janoza(u, seed, label): return outdoor(u, up(bier(621, 1330, 1.0), 621, 1330, 1.0) + crowd(110, 1430, 1000, 1540, 9, 0.85, 1.0, seed=seed, mix=0.0, coat="#556078"), [], seed, far="mosque", grass=False, fg="")
+
+
+@scene("paying a debt, giving money back to someone, taking on someone's debt", "to'layman to'lash to'ladi to'lab uzish uzdi qaytardi")
+def pay_debt(u, seed, label): return outdoor(u, up(coins(621, 1430, 1.0), 621, 1430, 1.4), [still(400, 1.7), still(850, 1.7)], seed, far="", fg="")
+
+
+@scene("lying, deceiving, breaking a promise", "yolg'on aldash aldaydi aldadi va'da xilof")
+def lie(u, seed, label): return outdoor(u, bub(760, 800, cross(760, 800, 110, 30), 200, 170), [still(500, 1.8)], seed, fg="bush")
+
+
 def build(name, uid, seed=1, label=""):
     return SCENES[name][0](uid, seed, str(label or "").upper()[:12])
 
