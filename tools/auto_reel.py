@@ -69,8 +69,9 @@ def remote_llm(prompt, num_predict=2500):
             t = d["text"]
             return json.loads(t[t.index("{"):t.rindex("}") + 1]), "cloud:" + d.get("model", "?")
         except urllib.error.HTTPError as e:
-            if e.code in (401, 404, 503):  # not connected
-                return None, None
+            print(f"cloud model: HTTP {e.code} (try {k + 1})", flush=True)
+            if e.code in (401, 404):  # not connected
+                return None, None  # 503 = busy / quota for a moment: wait and try again below
         except Exception as e:
             print("cloud model:", str(e)[:120])
         time.sleep(25 * (k + 1))
@@ -692,6 +693,8 @@ def cmd_plan(src):
                 dshot.pop(k, None)
             plan["world"] = (dr or {}).get("world", "")
             print(f"director: world = {plan['world']}; composed {len(dshot)} of {len(ph)} (rejected {sorted(no)})")
+        else:
+            print("director: no usable answer, library scenes only", str(dr)[:300])
     shots, none = [], []
     shown = list(used_vis)  # paintings of the last reels and of this one
     for i, p in enumerate(ph):
