@@ -54,7 +54,7 @@ def local_llm(prompt, num_predict=2500, temperature=0.3):
     return json.loads(d["response"]), "local:" + model
 
 
-def remote_llm(prompt, num_predict=2500):
+def remote_llm(prompt, num_predict=2500, strong=False):
     """the owner's strong free model (key lives in Supabase); None when it is not connected"""
     try:
         c = json.load(open(os.path.join(ROOT, "data/llm.json"), encoding="utf-8"))
@@ -62,9 +62,9 @@ def remote_llm(prompt, num_predict=2500):
         return None, None
     for k in range(3):
         try:
-            r = urllib.request.Request(c["url"], data=json.dumps({"prompt": prompt, "max": num_predict}).encode(),
+            r = urllib.request.Request(c["url"], data=json.dumps({"prompt": prompt, "max": num_predict, "strong": strong}).encode(),
                                        headers={"Content-Type": "application/json", "x-token": c["token"]})
-            with urllib.request.urlopen(r, timeout=150) as x:
+            with urllib.request.urlopen(r, timeout=400 if strong else 150) as x:
                 d = json.load(x)
             t = d["text"]
             return json.loads(t[t.index("{"):t.rindex("}") + 1]), "cloud:" + d.get("model", "?")
@@ -78,8 +78,9 @@ def remote_llm(prompt, num_predict=2500):
     return None, None
 
 
-def ask(prompt, check, num_predict=2500):
-    r, m = remote_llm(prompt, num_predict)
+def ask(prompt, check, num_predict=2500, strong=False):
+    """strong=True: the strongest free model (pro, then flash) for the director's thinking; lite stays the default"""
+    r, m = remote_llm(prompt, num_predict, strong)
     try:
         if r and check(r):
             return r, m
@@ -552,7 +553,7 @@ def cmd_plan(src):
     # 2a-0. understand the whole talk first, like a human listener: main idea, who says what, quotes / irony / hints
     numbered = "\n".join(f"{i}: {p['text']}" for i, p in enumerate(ph))
     an, _ = ask(f"{STORY_RULES}\n\nWHOLE SPEECH: {speech}\n\nPHRASES:\n{numbered}",
-                lambda x: isinstance(x, dict) and str(x.get("main_idea_ru") or "").strip() and isinstance(x.get("parts"), list) and x["parts"], 2500)
+                lambda x: isinstance(x, dict) and str(x.get("main_idea_ru") or "").strip() and isinstance(x.get("parts"), list) and x["parts"], 2500, strong=True)
     role = {}
     for part in (an or {}).get("parts", []):
         try:
@@ -667,7 +668,8 @@ def cmd_plan(src):
         def ok_dir(x):
             return isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(ph)
         dr, _ = ask(DIRECTOR_RULES + learned_text() + (story if 'story' in dir() else "") +
-                    f"\n\nLIBRARY SCENES\n{scenelib.catalog()}\n\nPARTS\n{compose.catalog_text()}\n\nWHOLE SPEECH: {speech}\n\nPHRASES:\n{listing}", ok_dir, 6000)
+                    f"\n\nLIBRARY SCENES\n{scenelib.catalog()}\n\nPARTS\n{compose.catalog_text()}\n\nWHOLE SPEECH: {speech}\n\nPHRASES:\n{listing}", ok_dir, 6000, strong=True)
+        print("director model:", _, flush=True)
 
         def describe(d):
             if d.get("scene") in desc:
