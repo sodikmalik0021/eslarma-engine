@@ -1,0 +1,15 @@
+name: models-test
+# Is a strong free model available from GitHub Models with the workflow token? (permissions: models: read)
+on: workflow_dispatch
+permissions: { contents: read, models: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for m in openai/gpt-4.1 openai/gpt-4o deepseek/DeepSeek-V3-0324 meta/Llama-3.3-70B-Instruct openai/gpt-4.1-mini; do
+            echo "== $m"
+            curl -s -m 90 https://models.github.ai/inference/chat/completions \
+              -H "Authorization: Bearer ${{ github.token }}" -H "Content-Type: application/json" \
+              -d "{\"model\":\"$m\",\"messages\":[{\"role\":\"user\",\"content\":\"Uzbek phrase: 'Berilgan narsa yaxshi, berilmagani yomon, deydi johil odamlar.' In one Russian sentence: what does the speaker mean, does he agree?\"}]}" | head -c 600; echo
+          done
