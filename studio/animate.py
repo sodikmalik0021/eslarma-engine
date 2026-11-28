@@ -97,8 +97,9 @@ def draw_subtitle(frame, chunk, t, keywords, handle):
             c = tuple(int(base[k] + (col[k] - base[k]) * alpha) for k in range(3))
             d.text((cx, y), w["w"], font=f, fill=c, anchor="lm")
             cx += f.getlength(w["w"] + " ")
-    d = ImageDraw.Draw(img)
-    d.text((W / 2, y + 72), handle, font=font(26), fill=(70, 96, 80), anchor="mm")
+    if handle:  # the handle under the subtitles is off: the logo sits in the corner instead
+        d = ImageDraw.Draw(img)
+        d.text((W / 2, y + 72), handle, font=font(26), fill=(70, 96, 80), anchor="mm")
     return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
 
 HOOK_FONT = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
@@ -127,6 +128,28 @@ def brand_grade(fr, k=0.38):
     g = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY)
     col = cv2.merge([cv2.LUT(g, _lut[c]) for c in range(3)])
     return cv2.addWeighted(fr, 1 - k, col, k, 0)
+
+
+_corner = None
+
+
+def corner_logo(fr):
+    """our logo in the top right corner of every frame (the owner's wish 2026-11-29), like a TV channel mark"""
+    global _corner
+    if _corner is None:
+        import os
+        lp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo.png")
+        k = 104
+        lg = Image.open(lp).convert("RGBA").resize((k, k), Image.LANCZOS)
+        m = Image.new("L", (k, k), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, k - 1, k - 1], radius=26, fill=232)
+        lg.putalpha(m)
+        a = np.array(lg).astype(np.float32)
+        _corner = (cv2.cvtColor(a[..., :3].astype(np.uint8), cv2.COLOR_RGB2BGR).astype(np.float32), (a[..., 3:] / 255.0))
+    rgb, al = _corner
+    k = rgb.shape[0]; x, y = W - 44 - k, 70
+    roi = fr[y:y + k, x:x + k].astype(np.float32)
+    fr[y:y + k, x:x + k] = (roi * (1 - al) + rgb * al).astype(np.uint8)
+    return fr
 
 
 def endcard():
@@ -290,6 +313,8 @@ def main(plan_path):
         ch = next((c for c in chunks if c["s"] - 0.05 <= t <= c["e"]), None)
         fr = draw_subtitle(fr, ch, t, keywords, plan["handle"])
         fr = draw_overlay(fr, t, dur, plan.get("hook"), plan.get("cta"))
+        if SET.get("corner_logo", "1") != "0":
+            fr = corner_logo(fr)
         if brand_on() and t > dur - 0.9:  # the last moment: our logo
             a = ease((t - (dur - 0.9)) / 0.3)
             fr = np.clip(fr * (1 - a) + endcard() * a, 0, 255).astype(np.uint8)

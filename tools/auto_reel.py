@@ -1072,7 +1072,7 @@ def cmd_render(src, video):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     st = settings()
     rplan = {"settings": st, "duration": dur, "scenes": built, "words": build_words2(tpath, fixed), "keywords": [],
-             "hook": "" if st.get("title_on") == "0" else plan.get("hook", ""), "cta": "", "handle": "eslarma.uz",
+             "hook": "" if st.get("title_on") == "0" else plan.get("hook", ""), "cta": "", "handle": "",
              "source": video, "video_only": f"/tmp/v_only{rid}.mp4", "output": out}
     rp = os.path.join(ROOT, "studio", f"plan_auto_{rid}.json")
     json.dump(rplan, open(rp, "w"), ensure_ascii=False, indent=1)
