@@ -335,6 +335,31 @@ def norm(t):
     return " ".join("".join(c for c in str(t).lower() if c.isalnum() or c in " '").split())
 
 
+DIRECTOR_RULES = """You are the director of eslarma.uz reels and you work exactly like the human director who made the best reel
+(0018 "Hali emas — hech qachonmi?", 1600 views). His method:
+1. Understand the whole talk (see SPEECH ANALYSIS) and choose ONE WORLD that carries it (e.g. a traveller with his camel on the desert road
+   to a walled city; a village orchard; a home; a road in the hills). Most WIDE and MEDIUM shots happen in this one world.
+2. For EVERY phrase decide what is on the screen so that the viewer SEES the meaning of exactly these words:
+   - WIDE: the world and the hero in it; MEDIUM: the hero doing what is said; DETAIL: one object big on a plain card
+     (setting "card") when the words name a thing or a time ("bu yil" -> calendar labelled BU YIL, "vaqt" -> hourglass).
+   - Objects show the meaning by their STATE: gate closed = not yet, gate open = the time has come; tree green = not ready, ripe = rewarded;
+     a child reaching = impatience; prison door open but nobody leaves = refusing to leave before the name is cleared.
+   - A quoted wrong view is shown as a mistake; a dua -> library scene "dua"; the Prophet's words -> "green_dome" or library "green_dome_night".
+3. A LIBRARY SCENE may be used instead of parts when it shows the meaning exactly (janoza, dua, prayer, grave, quarrel, lie, pay_debt...).
+4. Never draw the Prophet, companions or any face; max 3 props and 2 actors; labels: 1-2 Uzbek words in CAPITALS, only when the words name it.
+5. Change the shot type often (wide -> detail -> medium), never the same picture twice in a row unless the phrase continues.
+EXAMPLE (reel 0018):
+ "Vaqti kelmadi degani" -> {"type":"wide","scene":"","setting":"desert","props":[{"name":"city_gate","state":"closed","slot":"center","depth":"far"},{"name":"camel","slot":"left","depth":"mid"}],"actors":[{"kind":"man","action":"stand","slot":"left2","back":true}]}
+ "hali vaqti bo'lmadi degani" -> {"type":"detail","scene":"","setting":"card","props":[{"name":"hourglass","slot":"center","depth":"near"}]}
+ "Bu yil emas, keyingi yil." -> {"type":"detail","scene":"","setting":"card","props":[{"name":"calendar","label":"BU YIL","slot":"center","depth":"near"}]}
+ "Yusuf alayhissalom" -> {"type":"wide","scene":"","setting":"desert_night","props":[{"name":"prison_tower","slot":"center","depth":"mid"}]}
+ "Yosh bola zaif-da, hozir bo'lsin deydi" -> {"type":"medium","scene":"","setting":"desert","props":[{"name":"fruit_tree","state":"green","slot":"right","depth":"mid"},{"name":"child","state":"reach","slot":"center","depth":"mid"}]}
+ "Komil inson kuta oladi" -> {"type":"wide","scene":"","setting":"desert","props":[{"name":"fruit_tree","state":"ripe","slot":"right","depth":"mid"}],"actors":[{"kind":"man","action":"stand","slot":"left","back":true}]}
+ "nafs ustidan hukmronlik" -> {"type":"wide","scene":"","setting":"desert","props":[{"name":"city_gate","state":"open","slot":"center","depth":"far"},{"name":"camel","slot":"left","depth":"mid"}],"actors":[{"kind":"man","action":"walk_in","slot":"left"}]}
+Return ONLY JSON {"world": "one sentence", "shots": [{"i": phrase index, "type": "...", "scene": "library scene name or empty",
+ "setting": "...", "props": [...], "actors": [...], "text": "", "camera": "push|pull|left|right"}, ...]} for ALL phrases."""
+
+
 BANNED = ("paper", "banknote", "screen", "sign ", "calendar", "letter", "number", "text", "open book", "open quran", "page", "prophet", "angel",
           "face", "smil", "eyes", "portrait", "newspaper", "document", "ticket")
 
@@ -632,10 +657,58 @@ def cmd_plan(src):
         learn_save(L)
     except Exception as e:
         print("learn save failed:", str(e)[:200])
+    # 2c. the director: a picture composed for exactly these words, in one world (how reel 0018 was made); a composed
+    #     picture that the second look does not accept falls back to the library scene chosen above
+    dshot = {}
+    if settings().get("director", "1") == "1":
+        import compose
+
+        def ok_dir(x):
+            return isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(ph)
+        dr, _ = ask(DIRECTOR_RULES + learned_text() + (story if 'story' in dir() else "") +
+                    f"\n\nLIBRARY SCENES\n{scenelib.catalog()}\n\nPARTS\n{compose.catalog_text()}\n\nWHOLE SPEECH: {speech}\n\nPHRASES:\n{listing}", ok_dir, 6000)
+
+        def describe(d):
+            if d.get("scene") in desc:
+                return desc[d["scene"]]
+            parts = [compose.PROPS[q["name"]][2] + (f" ({q.get('state')})" if q.get("state") else "") + (f' labelled "{q.get("label")}"' if q.get("label") else "")
+                     for q in d.get("props", []) if isinstance(q, dict) and q.get("name") in compose.PROPS]
+            parts += [f"a {a.get('kind', 'man')} ({a.get('action', 'stand')})" for a in d.get("actors", []) if isinstance(a, dict)]
+            return (d.get("setting") or "") + ": " + "; ".join(parts) + (f'; text "{d.get("text")}"' if d.get("text") else "")
+        for d in (dr or {}).get("shots", []):
+            try:
+                k = int(d["i"])
+            except Exception:
+                continue
+            if 0 <= k < len(ph) and (d.get("scene") in scenelib.SCENES or any(isinstance(q, dict) and q.get("name") in compose.PROPS for q in d.get("props", []))):
+                d["props"] = [q for q in d.get("props", []) if isinstance(q, dict) and q.get("name") in compose.PROPS][:3]
+                d["actors"] = [a for a in d.get("actors", []) if isinstance(a, dict)][:2]
+                dshot[k] = d
+        if dshot:
+            vd, _ = ask(VERIFY_RULES + "\n\n" + "\n".join(f"{k}: phrase: {ph[k]['text']} | meaning: {mean.get(k, {}).get('ru', '?')} | picture: {describe(d)}" for k, d in sorted(dshot.items())),
+                        lambda x: isinstance(x, dict) and isinstance(x.get("checks"), list), 2000)
+            no = {int(y["i"]) for y in (vd or {}).get("checks", []) if str(y.get("i", "")).isdigit() and y.get("fits") is False}
+            for k in no:
+                dshot.pop(k, None)
+            plan["world"] = (dr or {}).get("world", "")
+            print(f"director: world = {plan['world']}; composed {len(dshot)} of {len(ph)} (rejected {sorted(no)})")
     shots, none = [], []
     shown = list(used_vis)  # paintings of the last reels and of this one
     for i, p in enumerate(ph):
         sc, label = pick[i]["scene"], str(pick[i].get("label") or "")
+        if i in dshot:
+            d = dshot[i]
+            if shots and p["start"] - shots[-1]["start"] < 1.4:
+                shots[-1]["says"] += " " + p["text"]
+                continue
+            sh = {"start": 0.0 if not shots else p["start"], "says": p["text"], "label": "", "visual": ""}
+            if d.get("scene") in scenelib.SCENES:
+                sh["scene"] = d["scene"]
+            else:
+                sh.update(scene="composed", setting=d.get("setting"), props=d.get("props", []), actors=d.get("actors", []),
+                          text=str(d.get("text") or "")[:28], camera=d.get("camera") or "push", particles="")
+            shots.append(sh)
+            continue
         if i in pics:  # the picture of exactly these words
             if shots and p["start"] - shots[-1]["start"] < 1.4:
                 shots[-1]["says"] += " " + p["text"]
@@ -702,7 +775,8 @@ def cmd_plan(src):
     for s in full:
         k = uses[s["scene"]] = uses.get(s["scene"], 0) + (0 if s.get("continues") else 1)
         s["seed"] = k
-    if full and not pics and max(uses.values()) > max(3, 0.3 * len(full)):  # own pictures differ even within one scene
+    uses.pop("composed", None)  # every composed picture is a different one
+    if full and not pics and uses and max(uses.values()) > max(3, 0.3 * len(full)):  # own pictures differ even within one scene
         flags.append(f"repetitive: one scene used {max(uses.values())} times in {len(full)} shots")
     for s in full:
         s["palette"] = plan["palette"]

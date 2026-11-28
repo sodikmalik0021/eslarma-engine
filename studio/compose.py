@@ -11,11 +11,12 @@ shot = {"start": 3.84, "setting": "outdoor_day", "camera": "push",
 from kit25 import *
 from kit2 import crowd, watercolor_post
 from world import Cam, street3d, car_on_road
+from kit3 import camel, camel_kneel, city_gate, kaaba, tawaf_ring, prison_tower, prison_door_open, scroll, fruit_tree, child, dunes, palm, tents
 
 SAND = "#d8cfc2"
 SLOT_X = {"left": 300, "center": 621, "right": 940, "left2": 180, "right2": 1060}
 DEPTH = {"far": (1430, 0.6), "mid": (1650, 0.85), "near": (1900, 1.1)}
-SETTINGS = ["outdoor_day", "outdoor_sunset", "outdoor_night", "room_day", "room_night", "street", "card", "village", "meadow", "mosque_night"]
+SETTINGS = ["outdoor_day", "outdoor_sunset", "outdoor_night", "room_day", "room_night", "street", "card", "village", "meadow", "mosque_night", "desert", "desert_night"]
 CAMERAS = ["push", "pull", "left", "right"]
 PARTICLES = ["", "birds", "petals", "dust", "stars", "leaves", "rain"]
 
@@ -193,6 +194,18 @@ PROPS = {
     "men_group": (lambda x, y, s, l: crowd(x - 480, y - 150, x + 480, y + 250, 12, 0.7 * s, 1.0 * s, seed=8, mix=0.0, coat="#556078"), 1.0, "group of men (yigitlar, jamoat)"),
     "rays": (lambda x, y, s, l: rays(x, y - 900, 9, 1400, 50, op=0.25), 1.0, "divine light rays from above (rahmat, hidoyat)"),
     "sparkle": (lambda x, y, s, l: sparkle(x, y - 400 * s, 3.5 * s), 1.0, "sparkle (new, shining)"),
+    # parts of reel 0018 (state goes in "state")
+    "city_gate": (lambda x, y, s, l, st="": city_gate(x, y, 1.0 * s, open_=1.0 if st == "open" else 0.0), 1.0, "big city gate; state open|closed (closed = not yet / waiting, open = the time has come)"),
+    "camel": (lambda x, y, s, l, st="": camel_kneel(x, y, 1.2 * s) if st == "kneel" else camel(x, y, 1.2 * s), 1.0, "camel (journey, patience, nafs on a rein); state walk|kneel"),
+    "kaaba": (lambda x, y, s, l, st="": kaaba(x, y, 1.6 * s) + (tawaf_ring(x, y + 60 * s, 420 * s, 90 * s, 28) if st == "pilgrims" else ""), 1.0, "the Kaaba (Makka, haj, umra); state pilgrims = people circling"),
+    "prison_tower": (lambda x, y, s, l, st="": prison_tower(x, y, 0.9 * s), 1.0, "prison tower with a lit barred window (Yusuf a.s., trial, being shut in)"),
+    "prison_door": (lambda x, y, s, l, st="": prison_door_open(x, y, 1.6 * s), 1.0, "open prison door with light (freedom offered, release)"),
+    "scroll": (lambda x, y, s, l, st="": scroll(x, y - 420 * s, 1.3 * s) + (txt(x, y - 460 * s, l[:12], 56 * s) if l else ""), 1.0, "scroll with a seal (a document, a decree, a name cleared, a will); label = 1-2 words on it"),
+    "fruit_tree": (lambda x, y, s, l, st="": fruit_tree(x, y, 1.1 * s, ripe=1.0 if st == "ripe" else 0.0), 1.0, "fruit tree; state green (not ready yet, haste) | ripe (patience rewarded)"),
+    "child": (lambda x, y, s, l, st="": child(x, y, 1.9 * s, reach=st == "reach"), 1.0, "small child; state reach = reaching for something (impatience, wanting now)"),
+    "palm": (lambda x, y, s, l, st="": palm(x, y, 1.4 * s), 1.0, "date palm (Arabia, desert)"),
+    "tents": (lambda x, y, s, l, st="": tents(x, y, 4, 1.0 * s), 1.0, "camp of tents (journey, Hudaybiya, travellers)"),
+    "coins": (lambda x, y, s, l, st="": coins(x, y - 60, 2.0 * s), 1.0, "pile of gold coins (money, debt, wealth)"),
 }
 
 
@@ -216,6 +229,10 @@ def _bg(name, setting):
         return [], room_wall(col="#3e3a4c", floor=1650, sky="nightsky")
     if setting == "card":
         return [], rect(0, 0, SW, SH, "#efe6d4", sw=0)
+    if setting == "desert":
+        return _sky(name + "s", "dawnsky", sun=(820, 760)) + [L(W(name + "h", dunes(1150)), .45)], ground(1450, SAND)
+    if setting == "desert_night":
+        return _sky(name + "s", "nightsky", moon=(860, 380), stars=True) + [L(W(name + "h", dunes(1150)), .45)], ground(1450, "#a89a82")
     return [], ""
 
 
@@ -243,9 +260,12 @@ def build_shot(sh, name):
         y, ds = DEPTH.get(p.get("depth"), DEPTH["mid"])
         if setting.startswith("room"):
             y = max(y, 1650)
+        if setting == "card":  # a DETAIL shot: one object, big, in the middle
+            y, ds = 1500, 1.25
         x = SLOT_X.get(p.get("slot"), 621)
         try:
-            body += fn(x, y, base_s * ds * float(p.get("size", 1.0)), str(p.get("label", ""))[:24])
+            args = (x, y, base_s * ds * float(p.get("size", 1.0)), str(p.get("label", ""))[:24])
+            body += fn(*args, str(p.get("state") or "")) if fn.__code__.co_argcount >= 5 else fn(*args)
         except Exception as e:  # never crash the pipeline on one prop
             print("prop failed", p, e)
         if p["name"] in ("lamp", "house", "wedding_house", "mosque", "green_dome"):
@@ -280,7 +300,7 @@ def build_shot(sh, name):
 
 
 def catalog_text():
-    lines = ["SETTINGS: " + ", ".join(SETTINGS), "CAMERAS: " + ", ".join(CAMERAS), "PARTICLES: " + ", ".join(p for p in PARTICLES if p),
+    lines = ["SETTINGS: " + ", ".join(SETTINGS) + "  (card = plain paper background for a DETAIL close-up of one object)", "CAMERAS: " + ", ".join(CAMERAS), "PARTICLES: " + ", ".join(p for p in PARTICLES if p),
              "SLOTS: left2, left, center, right, right2; DEPTH: far, mid, near", "PROPS (name — meaning):"]
     lines += [f"- {k} — {v[2]}" for k, v in PROPS.items()]
     return "\n".join(lines)
