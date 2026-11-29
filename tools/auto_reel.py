@@ -412,7 +412,9 @@ Meaning rules:
   own family waits; patience = a farmer watering a small sapling in dry soil).
 - A quoted WRONG view: show the person who holds it and where it leads, never as if it were right.
 - dua: a man with both open palms raised; prayer: men in a row on rugs; death: men carrying a covered bier, no body shown.
-Decency (always): women only in long modest dress and hijab; never draw the Prophet, angels, Allah or any holy person;
+- angels (farishta, malak): ONLY as a soft radiant column of light coming down from the sky, glowing brightness: no figure, no
+  wings, no face, no body inside the light.
+Decency (always): women only in long modest dress and hijab; never draw the Prophet, Allah or any holy person; never an angel figure;
 no alcohol, pigs, crosses, churches, idols, nudity; no written words anywhere (no signs, no papers with writing, no screens with text,
 no books with readable pages).
 Return ONLY JSON {"hero": "one sentence: age, face, beard, clothes of the recurring hero",
