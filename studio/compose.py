@@ -274,7 +274,7 @@ def build_shot(sh, name):
         body += green_dome(621, 1500, 1.1) + lantern(200, 1250, 1.0) + lantern(1040, 1250, 1.0)
     if sh.get("text"):
         body += txt(621, 520, sh["text"][:28], 96)
-    POSES = ("stand", "walk", "sit", "kneel", "dua", "give", "talk", "carry", "crouch", "bow")
+    POSES = ("stand", "walk", "sit", "floorsit", "kneel", "dua", "give", "talk", "carry", "crouch", "bow")
     for a in sh.get("actors", [])[:3]:  # a posed person (or any kind but plain man/woman walking) is drawn still, in its pose
         k0, act = str(a.get("kind") or "man"), str(a.get("action") or a.get("pose") or "stand")
         if k0 == "person" or k0 not in ("man", "woman") or act in POSES[2:]:
@@ -334,13 +334,13 @@ def _person(x, y, s, l, st=""):
     """state = kind-pose-facing, e.g. man-give-right, oldman-sit-left, woman-talk-left, boy-stand-back"""
     parts = (str(st or "man-stand-back").split("-") + ["", "", ""])[:3]
     kind = parts[0] if parts[0] in _kp.LOOK else "man"
-    pose = parts[1] if parts[1] in ("stand", "walk", "sit", "kneel", "dua", "give", "talk", "carry", "crouch", "bow") else "stand"
+    pose = parts[1] if parts[1] in ("stand", "walk", "sit", "floorsit", "kneel", "dua", "give", "talk", "carry", "crouch", "bow") else "stand"
     facing = parts[2] if parts[2] in ("left", "right", "back") else "back"
     return _kp.person(x, y - 10, 1.45 * s, kind, pose, facing)
 
 
 PROPS.update({
-    "person": (_person, 1.0, "a person; state = kind-pose-facing; kind man|oldman|woman|boy|girl; pose stand|walk|sit|kneel|dua|give|talk|carry|crouch|bow; facing left|right|back. Use 2 persons facing each other for talking/giving, a person sitting on a tapchan, a man crouching to a child, an old man with a stick..."),
+    "person": (_person, 1.0, "a person; state = kind-pose-facing; kind man|oldman|woman|boy|girl; pose stand|walk|sit (on a bench/tapchan edge)|floorsit (cross-legged at a dastarxon)|kneel|dua|give|talk|carry|crouch|bow; facing left|right|back. Use 2 persons facing each other for talking/giving, a person sitting on a tapchan, a man crouching to a child, an old man with a stick..."),
     "car": (lambda x, y, s, l, st="": _kp.sedan(x, y, 1.0 * s, -1 if st == "left" else 1), 1.0, "old white sedan car (a car, a possession, travel); state left|right"),
     "tapchan": (lambda x, y, s, l, st="": _kp.tapchan(x, y, 1.0 * s, food=st != "empty"), 1.0, "wooden tapchan with a rug and a dastarxon with food and a teapot (family, guests, blessing, home)"),
     "stall": (lambda x, y, s, l, st="": _kp.stall(x, y, 1.0 * s), 1.0, "bazaar stall with fruit (trade, selling, rizq, market)"),

@@ -138,3 +138,32 @@ def village_far(y, seed=2):
             g += _r(x + w * 0.4, y - h * 0.65, w * 0.16, h * 0.32, "#f2d48c", sw=0.8)
         x += w + r.uniform(20, 120)
     return g
+
+
+def room(col="#efe3cf", floor=1650, night=False, win=True, W=1242, H=2208):
+    """bashar.uz room: warm wall with soft stains, wooden ceiling beams in perspective, a window with shutters and a blossoming
+    tree outside, wooden floor line, a red rug in perspective"""
+    wall = "#8f8072" if night else col
+    g = f'<rect width="{W}" height="{H}" fill="{wall}"/>'
+    r = random.Random(7)
+    for _ in range(9):  # watercolour stains on the wall
+        g += f'<ellipse cx="{r.uniform(0,W):.0f}" cy="{r.uniform(300,floor-80):.0f}" rx="{r.uniform(60,160):.0f}" ry="{r.uniform(40,110):.0f}" fill="#b59a7c" opacity="0.07"/>'
+    g += f'<rect width="{W}" height="330" fill="{"#6a6068" if night else "#e2d3bb"}"/>'
+    for x0, x1 in ((-60, 90), (200, 270), (470, 490), (760, 720), (1060, 970), (1300, 1150)):
+        g += f'<path d="M{x0},0 L{x1},330 L{x1+70},330 L{x0+90},0z" fill="{"#7d6a5c" if night else "#cdb895"}" stroke="{INK}" stroke-width="3"/>'
+    g += f'<line x1="0" y1="330" x2="{W}" y2="330" stroke="{INK}" stroke-width="3"/>'
+    if win:
+        wx, wy, ww, wh = 760, 620, 280, 380
+        sky = "#3f4a66" if night else "#ead7dc"
+        g += f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" fill="{sky}" stroke="{INK}" stroke-width="3"/>'
+        if not night:
+            for _ in range(14):
+                g += f'<circle cx="{wx+r.uniform(30,ww-30):.0f}" cy="{wy+r.uniform(40,wh*0.7):.0f}" r="{r.uniform(18,40):.0f}" fill="{r.choice(["#e7b9c3","#efc8cf","#f3dbe0"])}" opacity="0.8"/>'
+        g += f'<line x1="{wx+ww/2}" y1="{wy}" x2="{wx+ww/2}" y2="{wy+wh}" stroke="{INK}" stroke-width="3"/><line x1="{wx}" y1="{wy+wh*0.45}" x2="{wx+ww}" y2="{wy+wh*0.45}" stroke="{INK}" stroke-width="2"/>'
+        g += _r(wx - 60, wy - 15, 56, wh + 30, "#efe9dc") + _r(wx + ww + 4, wy - 15, 56, wh + 30, "#efe9dc")
+        g += _r(wx - 10, wy + wh, ww + 20, 22, "#cdb895")
+        g += f'<path d="M{wx+50},{wy+wh} q-16,-46 6,-70 q22,24 6,70z" fill="#c98f6b" stroke="{INK}" stroke-width="2"/>'
+    g += f'<rect x="0" y="{floor}" width="{W}" height="{H-floor}" fill="{"#6b5a50" if night else "#d9c4a2"}"/><line x1="0" y1="{floor}" x2="{W}" y2="{floor}" stroke="{INK}" stroke-width="3"/>'
+    g += f'<path d="M{W*0.12:.0f},{floor+120} L{W*0.88:.0f},{floor+120} L{W*0.98:.0f},{H} L{W*0.02:.0f},{H}z" fill="#b9685a" stroke="{INK}" stroke-width="3"/>'
+    g += f'<path d="M{W*0.16:.0f},{floor+150} L{W*0.84:.0f},{floor+150} L{W*0.92:.0f},{H-30} L{W*0.08:.0f},{H-30}z" fill="none" stroke="#e3c49a" stroke-width="3"/>'
+    return g

@@ -810,3 +810,9 @@ def dome(x, y, s=1.0, minaret=True):
 
 def village(y, seed=2, scale=1.0, lit=True):
     return _kb.village_far(y, seed)
+
+
+def room_wall(col="#e9e2d6", floor=1650, sky="dawnsky", win=True):
+    """bashar.uz room (2026-11-29): beams, shutters, blossom window, stains, rug"""
+    night = sky == "nightsky" or col.lower() in ("#7a6f78", "#4a4560", "#3e3a4c")
+    return _kb.room("#efe3cf", floor, night, win)

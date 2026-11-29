@@ -64,6 +64,13 @@ def person(x, y, s=1.0, kind="man", pose="stand", facing="back"):
         g += _head(x, y - 195 * k, r, kind, 0)
         return g
 
+    if pose == "floorsit":  # sitting cross-legged on the floor / at a dastarxon, seen from the side or behind
+        g += f'<ellipse cx="{x:.1f}" cy="{y-18*k:.1f}" rx="{58*k:.1f}" ry="{20*k:.1f}" fill="{legs if not long_dress else coat}" stroke="{INK}" stroke-width="1.8"/>'
+        g += _p([(x-40*k, y-150*k), (x+40*k, y-150*k), (x+52*k, y-24*k), (x-52*k, y-24*k)], coat)
+        g += _p([(x+10*k, y-150*k), (x+40*k, y-150*k), (x+52*k, y-24*k), (x+16*k, y-24*k)], dark, 0)
+        g += _head(x, y - 176 * k, r, kind, side if side else 0)
+        return g
+
     if pose == "sit":  # side view, seated on something at knee height
         hip = y - 95 * k
         g += _p([(x-30*k*side, hip), (x+45*k*side, hip-8*k), (x+48*k*side, hip+12*k), (x-30*k*side, hip+18*k)], legs)  # thigh
