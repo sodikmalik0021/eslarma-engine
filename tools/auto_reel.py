@@ -365,6 +365,8 @@ def literal_fix(ph, dshot, scenelib):
         d = dshot.get(i) or {}
         names = {q.get("name") for q in d.get("props", []) if isinstance(q, dict)} | {d.get("scene")}
         for keys, need, comp in LITERAL:
+            if keys[0] == "shoshil" and (any(w.startswith("sabr") for w in words) or d.get("scene") in scenelib.SCENES):
+                continue  # "sabr qil, shoshilma" is about patience: keep the picture that shows patience
             if any(w.startswith(k) for w in words for k in keys) and not (names & set(need)):
                 if comp:
                     dshot[i] = dict(comp, see="literal: " + "/".join(keys[:1]), type="medium", scene="")
@@ -374,12 +376,17 @@ def literal_fix(ph, dshot, scenelib):
                 break
         d = dshot.get(i) or {}
         main = (d.get("props") or [{}])[0].get("name") if d.get("props") else d.get("scene")
-        if main and main not in LIBRARY_LIT:
+        if main and main not in LIBRARY_LIT and main != "person":
             used[main] = used.get(main, 0) + 1
-            if used[main] > 2 and main in ("debt", "coins", "money", "calendar", "scale", "question"):  # the same paper again: show the person instead
-                dshot[i] = {"scene": "", "setting": d.get("setting") if d.get("setting") not in (None, "card") else "village", "see": "variety",
-                            "props": [{"name": "person", "state": "man-carry-right" if main in ("debt",) else "man-stand-back", "slot": "center", "depth": "mid"}],
-                            "actors": []}
+            if used[main] > 2:  # the same picture a third time: show the person and his situation instead
+                debt = any(w.startswith(("qarz", "nasiya", "kredit", "to'la")) for w in words)
+                alts = ([{"name": "bank", "slot": "center", "depth": "mid"}, {"name": "person", "state": "man-walk-left", "slot": "right", "depth": "mid"}],
+                        [{"name": "person", "state": "man-carry-right", "slot": "center", "depth": "mid"}],
+                        [{"name": "stall", "slot": "center", "depth": "mid"}, {"name": "person", "state": "man-talk-left", "slot": "right", "depth": "mid"}]) if debt else                        ([{"name": "person", "state": "man-walk-right", "slot": "left", "depth": "mid"}],
+                        [{"name": "person", "state": "man-stand-back", "slot": "center", "depth": "mid"}, {"name": "tree", "slot": "right", "depth": "far"}],
+                        [{"name": "person", "state": "man-talk-right", "slot": "left", "depth": "mid"}, {"name": "person", "state": "man-talk-left", "slot": "right", "depth": "mid"}])
+                k = used[main] % len(alts)
+                dshot[i] = {"scene": "", "setting": "village", "see": "variety", "props": alts[k], "actors": []}
                 fixed.append(i)
     return fixed
 
@@ -769,6 +776,9 @@ def cmd_plan(src):
             for k in no:
                 dshot.pop(k, None)
             plan["world"] = (dr or {}).get("world", "")
+            for k in range(len(ph)):  # phrases the director lost keep their library pick, but go through the same checks
+                if k not in dshot and pick[k]["scene"] in scenelib.SCENES:
+                    dshot[k] = {"scene": pick[k]["scene"], "props": [], "actors": [], "see": "library"}
             lf = literal_fix(ph, dshot, scenelib)
             if lf:
                 print("literal fixes:", lf)
