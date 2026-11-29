@@ -347,3 +347,9 @@ def by_words(text):
             if k not in hits and any(w == x or (len(x) >= 4 and w.startswith(x)) for x in keys):
                 hits.append(k)
     return hits
+
+
+# ---- bashar.uz-level house (2026-11-29): Uzbek house with an ayvon instead of the red-roof box ----
+def house(x, y, s=1.0):
+    import kitb
+    return kitb.house_uz(x, y, s * 0.95)

@@ -304,3 +304,15 @@ def catalog_text():
              "SLOTS: left2, left, center, right, right2; DEPTH: far, mid, near", "PROPS (name — meaning):"]
     lines += [f"- {k} — {v[2]}" for k, v in PROPS.items()]
     return "\n".join(lines)
+
+
+# ---- bashar.uz-level house (2026-11-29) ----
+_house_old = house
+
+
+def house(x, y, s=1.0, label=""):
+    import kitb
+    g = kitb.house_uz(x, y, s * 0.95)
+    if label:  # keep the meaning of the label (foundation stones / plate) from the old drawing
+        g += _house_old(x, y, s, label)[len(_house_old(x, y, s, "")):]
+    return g

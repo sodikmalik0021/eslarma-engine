@@ -137,3 +137,11 @@ def car(x, y, s=1.0, yaw=24, side=1, **kw):
     """Perspective-correct sedan (3D model projected): front + one side always meet properly.
     side=1 shows the car's left side (car on the right of the frame), side=-1 the right side."""
     return car3d(x, y, s, yaw, side, **kw)
+
+
+# ---- bashar.uz-level tree (2026-11-29): watercolour dabs instead of outlined circles ----
+import kitb as _kb
+
+
+def tree(x, y, s=1.0, seed=0, n=34):
+    return _kb.tree_wc(x, y, s, seed, n)

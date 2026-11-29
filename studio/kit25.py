@@ -798,3 +798,15 @@ def three_tiers(x, y, labels=("ISLOM", "IYMON", "IHSON"), lit=(), checks=(), s=1
 def tier_top(x, y, i, s=1.0):
     """feet position (x, y) on top of tier i of three_tiers(x, y)."""
     return x, y - (i + 1) * 230 * s
+
+
+# ---- bashar.uz-level drawings (2026-11-29): replace the simple dome and box village everywhere ----
+import kitb as _kb
+
+
+def dome(x, y, s=1.0, minaret=True):
+    return _kb.mosque(x, y, s * 0.85, minaret)
+
+
+def village(y, seed=2, scale=1.0, lit=True):
+    return _kb.village_far(y, seed)
