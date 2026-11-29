@@ -339,6 +339,51 @@ def norm(t):
     return " ".join("".join(c for c in str(t).lower() if c.isalnum() or c in " '").split())
 
 
+# Words that must be SEEN when they are said (the free model forgets them): Uzbek word start -> what the picture has to contain,
+# and a ready composition when it does not. Also: one part may not fill the reel (max 2 shots with the same main part).
+LITERAL = [
+    (("iphone", "ayfon", "telefon", "smartfon"), ("phone",), {"setting": "card", "props": [{"name": "phone", "slot": "center", "depth": "mid"}, {"name": "coins", "slot": "left", "depth": "near"}]}),
+    (("mashina", "avtomobil"), ("car", "car_street"), {"setting": "village", "props": [{"name": "car", "state": "left", "slot": "right", "depth": "mid"}, {"name": "person", "state": "man-stand-right", "slot": "left", "depth": "mid"}]}),
+    (("ko'rpa",), ("short_blanket",), {"setting": "room_day", "props": [{"name": "short_blanket", "slot": "center", "depth": "mid"}]}),
+    (("bank",), ("bank",), {"setting": "village", "props": [{"name": "bank", "slot": "center", "depth": "mid"}, {"name": "person", "state": "man-walk-left", "slot": "right", "depth": "mid"}]}),
+    (("magazin", "do'kon", "bozor", "sotuvchi", "savdo", "tijorat"), ("stall", "shop"), {"setting": "village", "props": [{"name": "stall", "slot": "center", "depth": "mid"}, {"name": "person", "state": "man-talk-left", "slot": "right", "depth": "mid"}]}),
+    (("namoz",), ("prayer",), None),
+    (("janoza", "mayyit"), ("janoza",), None),
+    (("qabr", "o'lim", "vafot"), ("grave",), None),
+    (("yolg'on",), ("lie",), None),
+    (("shoshil", "sakra", "yugur"), ("person",), {"setting": "village", "props": [{"name": "person", "state": "man-walk-right", "slot": "left", "depth": "mid"}]}),
+    (("ota-ona", "onang", "otang", "ota-onasi", "onasi", "otasi"), ("person", "family_home", "father_son"), {"setting": "village", "props": [{"name": "tapchan", "slot": "center", "depth": "mid"}, {"name": "person", "state": "oldman-sit-right", "slot": "left", "depth": "mid"}, {"name": "person", "state": "woman-stand-left", "slot": "right", "depth": "mid"}]}),
+]
+LIBRARY_LIT = {"prayer", "janoza", "grave", "lie", "family_home", "father_son", "car_street", "shop"}
+
+
+def literal_fix(ph, dshot, scenelib):
+    """make the named things visible, and stop one part from filling the whole reel"""
+    used, fixed = {}, []
+    for i in range(len(ph)):
+        words = [w.strip(".,?!:;«»\"()").lower() for w in ph[i]["text"].replace("’", "'").split()]
+        d = dshot.get(i) or {}
+        names = {q.get("name") for q in d.get("props", []) if isinstance(q, dict)} | {d.get("scene")}
+        for keys, need, comp in LITERAL:
+            if any(w.startswith(k) for w in words for k in keys) and not (names & set(need)):
+                if comp:
+                    dshot[i] = dict(comp, see="literal: " + "/".join(keys[:1]), type="medium", scene="")
+                elif need[0] in scenelib.SCENES:
+                    dshot[i] = {"scene": need[0], "see": "literal", "props": [], "actors": []}
+                fixed.append(i)
+                break
+        d = dshot.get(i) or {}
+        main = (d.get("props") or [{}])[0].get("name") if d.get("props") else d.get("scene")
+        if main and main not in LIBRARY_LIT:
+            used[main] = used.get(main, 0) + 1
+            if used[main] > 2 and main in ("debt", "coins", "money", "calendar", "scale", "question"):  # the same paper again: show the person instead
+                dshot[i] = {"scene": "", "setting": d.get("setting") if d.get("setting") not in (None, "card") else "village", "see": "variety",
+                            "props": [{"name": "person", "state": "man-carry-right" if main in ("debt",) else "man-stand-back", "slot": "center", "depth": "mid"}],
+                            "actors": []}
+                fixed.append(i)
+    return fixed
+
+
 DIRECTOR_RULES = """You are the director of eslarma.uz reels and you work exactly like the human director who made the best reel
 (0018 "Hali emas — hech qachonmi?", 1600 views). His method:
 1. Understand the whole talk (see SPEECH ANALYSIS) and choose ONE WORLD that carries it (e.g. a traveller with his camel on the desert road
@@ -724,6 +769,9 @@ def cmd_plan(src):
             for k in no:
                 dshot.pop(k, None)
             plan["world"] = (dr or {}).get("world", "")
+            lf = literal_fix(ph, dshot, scenelib)
+            if lf:
+                print("literal fixes:", lf)
             print(f"director: world = {plan['world']}; composed {len(dshot)} of {len(ph)} (rejected {sorted(no)})")
         else:
             print("director: no usable answer, library scenes only", str(dr)[:300])
