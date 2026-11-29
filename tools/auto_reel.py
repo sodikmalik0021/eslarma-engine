@@ -359,8 +359,19 @@ EXAMPLE (reel 0018):
  "Yosh bola zaif-da, hozir bo'lsin deydi" -> {"type":"medium","scene":"","setting":"desert","props":[{"name":"fruit_tree","state":"green","slot":"right","depth":"mid"},{"name":"child","state":"reach","slot":"center","depth":"mid"}]}
  "Komil inson kuta oladi" -> {"type":"wide","scene":"","setting":"desert","props":[{"name":"fruit_tree","state":"ripe","slot":"right","depth":"mid"}],"actors":[{"kind":"man","action":"stand","slot":"left","back":true}]}
  "nafs ustidan hukmronlik" -> {"type":"wide","scene":"","setting":"desert","props":[{"name":"city_gate","state":"open","slot":"center","depth":"far"},{"name":"camel","slot":"left","depth":"mid"}],"actors":[{"kind":"man","action":"walk_in","slot":"left"}]}
-Return ONLY JSON {"world": "one sentence", "shots": [{"i": phrase index, "type": "...", "scene": "library scene name or empty",
- "setting": "...", "props": [...], "actors": [...], "text": "", "camera": "push|pull|left|right"}, ...]} for ALL phrases."""
+6. PEOPLE ACT: use the part "person" with a pose so the viewer sees the action of the words — two persons facing each other
+   (talk / give), a man sitting on a tapchan with his family, an old man with a stick, a man crouching to a child, a man carrying a
+   sack (burden, debt), a man walking away, kneeling in prayer, hands raised in dua. Everyday things are concrete: car, tapchan with
+   food, bazaar stall, bank, a big house next to a small hut, coins, phone.
+7. FIRST write "see": one short sentence — what the viewer must SEE so that he understands these words — then build exactly that.
+   Prefer composing with parts; use a library scene only for dua, janoza, grave, prayer, kaaba, green dome, quarrel, lie, pay_debt.
+MORE EXAMPLES:
+ "Kattadur, kichikdur, koshonadur, cho'ldivordur, lekin uyingiz bor" -> {"see":"a big house and a small hut, both are homes","type":"wide","setting":"village","props":[{"name":"houses_mix","slot":"center","depth":"mid"}]}
+ "O'g'lingiz bor, qizingiz bor, nabirangiz bor" -> {"see":"an old man sits on the tapchan with his son, daughter and grandchild","type":"medium","setting":"village","props":[{"name":"tapchan","slot":"center","depth":"mid"},{"name":"person","state":"oldman-sit-right","slot":"left","depth":"mid"},{"name":"person","state":"boy-stand-left","slot":"right","depth":"mid"}]}
+ "Mashinangizni ko'rganingizda qalbingiz yayraydi" -> {"see":"a man looks at his car in the yard","type":"medium","setting":"village","props":[{"name":"car","state":"left","slot":"right","depth":"mid"},{"name":"person","state":"man-stand-right","slot":"left","depth":"mid"}]}
+ "Qarz berib turing" -> {"see":"one man gives money to another","type":"medium","setting":"village","props":[{"name":"person","state":"man-give-right","slot":"left","depth":"mid"},{"name":"person","state":"man-stand-left","slot":"right","depth":"mid"},{"name":"coins","slot":"center","depth":"near"}]}
+Return ONLY JSON {"world": "one sentence", "shots": [{"i": phrase index, "see": "...", "type": "...", "scene": "library scene name or empty",
+ "setting": "...", "props": [...], "actors": [...], "camera": "push|pull|left|right"}, ...]} for ALL the phrases you are given."""
 
 
 BANNED = ("paper", "banknote", "screen", "sign ", "calendar", "letter", "number", "text", "open book", "open quran", "page", "prophet", "angel",
@@ -668,9 +679,21 @@ def cmd_plan(src):
 
         def ok_dir(x):
             return isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(ph)
-        dr, _ = ask(DIRECTOR_RULES + learned_text() + (story if 'story' in dir() else "") +
-                    f"\n\nLIBRARY SCENES\n{scenelib.catalog()}\n\nPARTS\n{compose.catalog_text()}\n\nWHOLE SPEECH: {speech}\n\nPHRASES:\n{listing}", ok_dir, 6000, strong=True)
-        print("director model:", _, flush=True)
+        lines = listing.split("\n")
+        dr, world = {"shots": []}, ""
+        for c0 in range(0, len(lines), 10):
+            part = "\n".join(lines[c0:c0 + 10])
+            keep = f"\n\nTHE WORLD OF THIS REEL (keep it): {world}" if world else ""
+            ri, mdl = ask(DIRECTOR_RULES + learned_text() + story + keep +
+                          f"\n\nLIBRARY SCENES\n{scenelib.catalog()}\n\nPARTS\n{compose.catalog_text()}\n\nWHOLE SPEECH: {speech}\n\n"
+                          f"PHRASES (only these, keep their numbers):\n{part}",
+                          lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.7 * len(lines[c0:c0 + 10]), 4000, strong=True)
+            print(f"director part {c0 // 10 + 1}: {mdl}, {len((ri or {}).get('shots', []))} shots", flush=True)
+            if ri:
+                world = world or str(ri.get("world") or "")
+                dr["shots"] += ri["shots"]
+        dr["world"] = world
+        dr = dr if dr["shots"] else None
 
         def describe(d):
             if d.get("scene") in desc:
@@ -678,7 +701,7 @@ def cmd_plan(src):
             parts = [compose.PROPS[q["name"]][2] + (f" ({q.get('state')})" if q.get("state") else "") + (f' labelled "{q.get("label")}"' if q.get("label") else "")
                      for q in d.get("props", []) if isinstance(q, dict) and q.get("name") in compose.PROPS]
             parts += [f"a {a.get('kind', 'man')} ({a.get('action', 'stand')})" for a in d.get("actors", []) if isinstance(a, dict)]
-            return (d.get("setting") or "") + ": " + "; ".join(parts) + (f'; text "{d.get("text")}"' if d.get("text") else "")
+            return (d.get("see") or "") + " — " + (d.get("setting") or "") + ": " + "; ".join(parts)
         for d in (dr or {}).get("shots", []):
             try:
                 k = int(d["i"])

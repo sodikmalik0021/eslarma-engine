@@ -13,9 +13,9 @@ from kit2 import crowd, watercolor_post
 from world import Cam, street3d, car_on_road
 from kit3 import camel, camel_kneel, city_gate, kaaba, tawaf_ring, prison_tower, prison_door_open, scroll, fruit_tree, child, dunes, palm, tents
 
-SAND = "#d8cfc2"
+SAND = "#e5d5ba"  # warm ground (bashar.uz look)
 SLOT_X = {"left": 300, "center": 621, "right": 940, "left2": 180, "right2": 1060}
-DEPTH = {"far": (1430, 0.6), "mid": (1650, 0.85), "near": (1900, 1.1)}
+DEPTH = {"far": (1480, 0.85), "mid": (1760, 1.2), "near": (1990, 1.5)}  # bigger, closer: the frame is filled like in bashar.uz
 SETTINGS = ["outdoor_day", "outdoor_sunset", "outdoor_night", "room_day", "room_night", "street", "card", "village", "meadow", "mosque_night", "desert", "desert_night"]
 CAMERAS = ["push", "pull", "left", "right"]
 PARTICLES = ["", "birds", "petals", "dust", "stars", "leaves", "rain"]
@@ -274,7 +274,15 @@ def build_shot(sh, name):
         body += green_dome(621, 1500, 1.1) + lantern(200, 1250, 1.0) + lantern(1040, 1250, 1.0)
     if sh.get("text"):
         body += txt(621, 520, sh["text"][:28], 96)
-    for a in sh.get("actors", [])[:2]:
+    POSES = ("stand", "walk", "sit", "kneel", "dua", "give", "talk", "carry", "crouch", "bow")
+    for a in sh.get("actors", [])[:3]:  # a posed person (or any kind but plain man/woman walking) is drawn still, in its pose
+        k0, act = str(a.get("kind") or "man"), str(a.get("action") or a.get("pose") or "stand")
+        if k0 == "person" or k0 not in ("man", "woman") or act in POSES[2:]:
+            kind = k0 if k0 in ("man", "oldman", "woman", "boy", "girl") else "man"
+            facing = a.get("facing") or ("back" if a.get("back") else ("left" if a.get("slot") in ("right", "right2") else "right"))
+            st = a.get("state") or f"{kind}-{act if act in POSES else 'stand'}-{facing}"
+            body += _person(SLOT_X.get(a.get("slot"), 621), 1760 if not setting.startswith("room") else 1820, 1.2, "", st)
+    for a in [a for a in sh.get("actors", [])[:3] if str(a.get("kind") or "man") in ("man", "woman") and str(a.get("action") or "stand") in ("stand", "walk_in", "walk_away", "walk")][:2]:
         kind = a.get("kind") if a.get("kind") in ("man", "woman") else "man"
         x = SLOT_X.get(a.get("slot"), 621)
         y0 = 1880 if not setting.startswith("room") else 1880
@@ -316,3 +324,26 @@ def house(x, y, s=1.0, label=""):
     if label:  # keep the meaning of the label (foundation stones / plate) from the old drawing
         g += _house_old(x, y, s, label)[len(_house_old(x, y, s, "")):]
     return g
+
+
+# ---- people in poses and everyday parts (2026-11-29, bashar.uz look) ----
+import kitp as _kp
+
+
+def _person(x, y, s, l, st=""):
+    """state = kind-pose-facing, e.g. man-give-right, oldman-sit-left, woman-talk-left, boy-stand-back"""
+    parts = (str(st or "man-stand-back").split("-") + ["", "", ""])[:3]
+    kind = parts[0] if parts[0] in _kp.LOOK else "man"
+    pose = parts[1] if parts[1] in ("stand", "walk", "sit", "kneel", "dua", "give", "talk", "carry", "crouch", "bow") else "stand"
+    facing = parts[2] if parts[2] in ("left", "right", "back") else "back"
+    return _kp.person(x, y - 10, 1.45 * s, kind, pose, facing)
+
+
+PROPS.update({
+    "person": (_person, 1.0, "a person; state = kind-pose-facing; kind man|oldman|woman|boy|girl; pose stand|walk|sit|kneel|dua|give|talk|carry|crouch|bow; facing left|right|back. Use 2 persons facing each other for talking/giving, a person sitting on a tapchan, a man crouching to a child, an old man with a stick..."),
+    "car": (lambda x, y, s, l, st="": _kp.sedan(x, y, 1.0 * s, -1 if st == "left" else 1), 1.0, "old white sedan car (a car, a possession, travel); state left|right"),
+    "tapchan": (lambda x, y, s, l, st="": _kp.tapchan(x, y, 1.0 * s, food=st != "empty"), 1.0, "wooden tapchan with a rug and a dastarxon with food and a teapot (family, guests, blessing, home)"),
+    "stall": (lambda x, y, s, l, st="": _kp.stall(x, y, 1.0 * s), 1.0, "bazaar stall with fruit (trade, selling, rizq, market)"),
+    "bank": (lambda x, y, s, l, st="": _kp.bank(x, y, 0.9 * s, l or "BANK"), 1.0, "bank building with columns (bank, credit, interest)"),
+    "houses_mix": (lambda x, y, s, l, st="": _kp.houses_mix(x, y, 0.9 * s), 1.0, "a big rich house next to a small poor hut (rich and poor, big or small home)"),
+})
