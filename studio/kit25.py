@@ -35,7 +35,7 @@ def sky_anim(a, speed=12):
     return [L(a[0], 0.15), L(a[1], 0.25, clouds=[speed, [0, 900]])]
 
 # ---------------- far layers ----------------
-def hills(y, col="#b9aa9f", col2="#a39a92"):
+def hills(y, col="#d3c1ab", col2="#c2ae98"):
     return (f'<path d="M0,{y} q300,-110 620,-35 q330,65 622,-55 L{SW},{y+600} L0,{y+600}z" fill="{col}" stroke="{INK}" stroke-width="2"/>'
             f'<path d="M0,{y+120} q260,-60 560,0 q360,70 682,-30 L{SW},{y+700} L0,{y+700}z" fill="{col2}" stroke="{INK}" stroke-width="2"/>')
 
@@ -59,7 +59,7 @@ def dome(x, y, s=1.0, minaret=True):
     return g
 
 # ---------------- grounds / sets ----------------
-def ground(y, col="#d6cfc6"):
+def ground(y, col="#e3d4bb"):
     return poly([(0, y), (SW, y), (SW, SH), (0, SH)], col, sw=1.5)
 
 def house_row(y, seed=0, doors=True, lit=True):
@@ -493,12 +493,12 @@ def cow(x, y, s=1.0, flip=False):
     g += f'<ellipse cx="{x+148*s}" cy="{y-118*s}" rx="{22*s}" ry="{14*s}" fill="#d9a98a" stroke="{INK}" stroke-width="1.5"/>'
     return g + "</g>"
 
-def meadow(y, col="#b7c2a6"):
+def meadow(y, col="#cdd2b0"):
     g = poly([(0, y), (SW, y), (SW, SH), (0, SH)], col, sw=1.5)
     r = random.Random(int(y))
     for _ in range(60):
         x, yy = r.uniform(0, SW), r.uniform(y + 20, SH)
-        g += f'<path d="M{x},{yy} l-6,-18 M{x},{yy} l0,-22 M{x},{yy} l6,-18" stroke="#5f8a55" stroke-width="2"/>'
+        g += f'<path d="M{x},{yy} l-6,-18 M{x},{yy} l0,-22 M{x},{yy} l6,-18" stroke="#7c9a6a" stroke-width="2"/>'
     return g
 
 def sky_stairs(x0, y0, x1, y1, wb, wt, n=24):
@@ -580,7 +580,7 @@ def prayer_mat(x, y, s=1.0, col="#3f6b4c"):
 
 def mihrab(x, y, s=1.0):
     g = f'<path d="M{x-200*s},{y} L{x-200*s},{y-520*s} Q{x-200*s},{y-760*s} {x},{y-820*s} Q{x+200*s},{y-760*s} {x+200*s},{y-520*s} L{x+200*s},{y}z" fill="#d8cdbf" stroke="{INK}" stroke-width="3"/>'
-    g += f'<path d="M{x-140*s},{y} L{x-140*s},{y-480*s} Q{x-140*s},{y-660*s} {x},{y-710*s} Q{x+140*s},{y-660*s} {x+140*s},{y-480*s} L{x+140*s},{y}z" fill="#3f6b4c" stroke="{INK}" stroke-width="2.5"/>'
+    g += f'<path d="M{x-140*s},{y} L{x-140*s},{y-480*s} Q{x-140*s},{y-660*s} {x},{y-710*s} Q{x+140*s},{y-660*s} {x+140*s},{y-480*s} L{x+140*s},{y}z" fill="#5e8f86" stroke="{INK}" stroke-width="2.5"/>'
     return g
 
 def warning(x, y, s=1.0):

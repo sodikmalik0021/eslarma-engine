@@ -2,17 +2,17 @@
 import random, subprocess
 
 SW, SH = 1242, 2208  # 1.15x of 1080x1920, room for camera moves
-INK = "#3b3a48"
-WALL, WALL2, WALL3 = "#ece6dc", "#d9d1c8", "#c7bfbf"
-DOOR = "#6d86ab"; WOOD = "#8a6a55"
+INK = "#4a4038"  # warm brown ink (bashar.uz look)
+WALL, WALL2, WALL3 = "#efe4d2", "#e0d2bd", "#cdbfae"
+DOOR = "#5e8f86"; WOOD = "#8a6a55"
 
 def defs():
     return f'''<defs>
-<linearGradient id="nightsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3156"/><stop offset="0.6" stop-color="#5b5880"/><stop offset="1" stop-color="#8d86a3"/></linearGradient>
-<linearGradient id="dawnsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d7896"/><stop offset="0.5" stop-color="#c9b9b0"/><stop offset="1" stop-color="#ead8bf"/></linearGradient>
-<linearGradient id="daysky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb3c6"/><stop offset="1" stop-color="#e3e3dc"/></linearGradient>
+<linearGradient id="nightsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4660"/><stop offset="0.6" stop-color="#6b7088"/><stop offset="1" stop-color="#b3a5ad"/></linearGradient>
+<linearGradient id="dawnsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3aab6"/><stop offset="0.5" stop-color="#e3cbbd"/><stop offset="1" stop-color="#f3e5cf"/></linearGradient>
+<linearGradient id="daysky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8d6d8"/><stop offset="1" stop-color="#f1eadd"/></linearGradient>
 <radialGradient id="glow"><stop offset="0" stop-color="#ffd98a" stop-opacity="0.85"/><stop offset="0.35" stop-color="#ffc96b" stop-opacity="0.35"/><stop offset="1" stop-color="#ffc96b" stop-opacity="0"/></radialGradient>
-<radialGradient id="dusk" cx="0.5" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#3c3a5c" stop-opacity="0.35"/></radialGradient>
+<radialGradient id="dusk" cx="0.5" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#4a4660" stop-opacity="0.22"/></radialGradient>
 <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
 <filter id="wc" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0.25  0 0 0 0 0.24  0 0 0 0 0.32  0 0 0 0.10 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="multiply"/></filter>
 </defs>'''
@@ -75,26 +75,55 @@ def pot(x, y, s=1.0, seed=0, flowers=True):
             g += f'<circle cx="{fx}" cy="{fy}" r="{7*s}" fill="{r.choice(["#d04a7a","#e06b8f","#c43d55","#f2a1b8"])}" stroke="{INK}" stroke-width="1"/>'
     return g
 
-def man(x, y, s=1.0, back=True, walk=0.0, cap=True, coat="#556078"):
-    """Faceless man in kufi; (x,y) = feet center."""
+def man(x, y, s=1.0, back=True, walk=0.0, cap=True, coat="#5f8a6c"):
+    """Faceless man in the bashar.uz look: long chapan to the knees, grey trousers, dark shoes, white skullcap; (x,y) = feet center.
+    back=True: seen from behind (hair under the cap); back=False: from the front with a plain face (no features)."""
     h = 300 * s
-    g = f'<ellipse cx="{x}" cy="{y}" rx="{55*s}" ry="{10*s}" fill="#000" opacity="0.15"/>'
+    dark = _shade(coat, 0.82)
+    g = f'<ellipse cx="{x}" cy="{y}" rx="{52*s}" ry="{9*s}" fill="#3a2f26" opacity="0.16"/>'
     lx = walk * 22 * s
-    g += poly([(x-22*s, y-h*0.47), (x-2*s, y-h*0.47), (x-6*s+lx, y-4*s), (x-24*s+lx, y-4*s)], "#6b6f78")
-    g += poly([(x+2*s, y-h*0.47), (x+22*s, y-h*0.47), (x+24*s-lx, y-4*s), (x+6*s-lx, y-4*s)], "#6b6f78")
-    g += poly([(x-36*s, y-h*0.82), (x+36*s, y-h*0.82), (x+32*s, y-h*0.45), (x-32*s, y-h*0.45)], coat)
-    g += poly([(x-36*s, y-h*0.80), (x-46*s, y-h*0.55), (x-38*s, y-h*0.5), (x-30*s, y-h*0.72)], coat)
-    g += poly([(x+36*s, y-h*0.80), (x+46*s, y-h*0.55), (x+38*s, y-h*0.5), (x+30*s, y-h*0.72)], coat)
-    g += f'<ellipse cx="{x}" cy="{y-h*0.9}" rx="{19*s}" ry="{23*s}" fill="#d9a98a" stroke="{INK}" stroke-width="2"/>'
-    if back: g += f'<path d="M{x-19*s},{y-h*0.9} a{19*s},{23*s} 0 0 1 {38*s},0 l0,{10*s} q{-19*s},{10*s} {-38*s},0z" fill="#2e2a2a"/>'
-    if cap: g += f'<path d="M{x-19*s},{y-h*0.92} a{19*s},{16*s} 0 0 1 {38*s},0 z" fill="#f4f1ea" stroke="{INK}" stroke-width="2"/>'
+    # trousers and shoes
+    g += poly([(x-21*s, y-h*0.36), (x-3*s, y-h*0.36), (x-6*s+lx, y-7*s), (x-22*s+lx, y-7*s)], "#7a7a72", sw=2)
+    g += poly([(x+3*s, y-h*0.36), (x+21*s, y-h*0.36), (x+22*s-lx, y-7*s), (x+6*s-lx, y-7*s)], "#7a7a72", sw=2)
+    g += f'<ellipse cx="{x-14*s+lx}" cy="{y-5*s}" rx="{12*s}" ry="{6*s}" fill="#3e352d" stroke="{INK}" stroke-width="1.6"/>'
+    g += f'<ellipse cx="{x+14*s-lx}" cy="{y-5*s}" rx="{12*s}" ry="{6*s}" fill="#3e352d" stroke="{INK}" stroke-width="1.6"/>'
+    # chapan: shoulders to knees, slightly A-line, one shaded side, centre line
+    g += poly([(x-33*s, y-h*0.80), (x+33*s, y-h*0.80), (x+40*s, y-h*0.33), (x-40*s, y-h*0.33)], coat, sw=2)
+    g += poly([(x+10*s, y-h*0.80), (x+33*s, y-h*0.80), (x+40*s, y-h*0.33), (x+14*s, y-h*0.33)], dark, sw=0)
+    g += f'<path d="M{x},{y-h*0.78} L{x},{y-h*0.34}" stroke="{_shade(coat, 0.7)}" stroke-width="{2*s:.1f}"/>'
+    g += f'<path d="M{x-33*s},{y-h*0.33} L{x+40*s},{y-h*0.33}" stroke="{INK}" stroke-width="2"/>'
+    # sleeves hanging down with hands
+    for side in (-1, 1):
+        sx = x + side * 33 * s
+        g += poly([(sx, y-h*0.79), (sx + side*12*s, y-h*0.74), (sx + side*14*s, y-h*0.50), (sx + side*2*s, y-h*0.50)], dark if side > 0 else coat, sw=2)
+        g += f'<ellipse cx="{sx + side*8*s}" cy="{y-h*0.48}" rx="{6.5*s}" ry="{8*s}" fill="#d6b592" stroke="{INK}" stroke-width="1.5"/>'
+    # collar, neck, head
+    g += poly([(x-16*s, y-h*0.81), (x+16*s, y-h*0.81), (x+9*s, y-h*0.76), (x-9*s, y-h*0.76)], _shade(coat, 0.75), sw=1.6)
+    g += rect(x-7*s, y-h*0.86, 14*s, h*0.05, "#d6b592", sw=1.4)
+    g += f'<ellipse cx="{x}" cy="{y-h*0.92}" rx="{17*s}" ry="{20*s}" fill="#d6b592" stroke="{INK}" stroke-width="2"/>'
+    if back:
+        g += f'<path d="M{x-17*s},{y-h*0.93} q{-1*s},{17*s} {10*s},{21*s} l{14*s},0 q{11*s},{-4*s} {10*s},{-21*s}z" fill="#3a3129"/>'
+        g += f'<ellipse cx="{x-17*s}" cy="{y-h*0.915}" rx="{3.5*s}" ry="{6*s}" fill="#d6b592" stroke="{INK}" stroke-width="1.2"/>'
+        g += f'<ellipse cx="{x+17*s}" cy="{y-h*0.915}" rx="{3.5*s}" ry="{6*s}" fill="#d6b592" stroke="{INK}" stroke-width="1.2"/>'
+    if cap:
+        g += f'<path d="M{x-17.5*s},{y-h*0.935} q{0},{-20*s} {17.5*s},{-21*s} q{17.5*s},{1*s} {17.5*s},{21*s} q{-17.5*s},{-5*s} {-35*s},0z" fill="#f3efe6" stroke="{INK}" stroke-width="1.8"/>'
     return g
 
-def woman(x, y, s=1.0, dress="#3f6b4c", scarf="#e8e6e0"):
+
+def _shade(hexcol, k):
+    c = hexcol.lstrip("#")
+    if len(c) != 6:
+        return hexcol
+    return "#" + "".join(f"{max(0, min(255, int(int(c[i:i+2], 16) * k))):02x}" for i in (0, 2, 4))
+
+
+def woman(x, y, s=1.0, dress="#6f9a86", scarf="#f1ece2"):
+    """woman in a long dress and hijab, seen from behind, no face"""
     h = 310 * s
-    g = f'<ellipse cx="{x}" cy="{y}" rx="{55*s}" ry="{10*s}" fill="#000" opacity="0.15"/>'
-    g += poly([(x-26*s, y-h*0.72), (x+26*s, y-h*0.72), (x+34*s, y-2*s), (x-34*s, y-2*s)], dress)
-    g += f'<path d="M{x-28*s},{y-h*0.66} q{0},{-h*0.32} {28*s},{-h*0.32} q{28*s},0 {28*s},{h*0.32} q{-28*s},{h*0.08} {-56*s},0z" fill="{scarf}" stroke="{INK}" stroke-width="2"/>'
+    g = f'<ellipse cx="{x}" cy="{y}" rx="{52*s}" ry="{9*s}" fill="#3a2f26" opacity="0.16"/>'
+    g += poly([(x-26*s, y-h*0.72), (x+26*s, y-h*0.72), (x+36*s, y-3*s), (x-36*s, y-3*s)], dress, sw=2)
+    g += poly([(x+8*s, y-h*0.72), (x+26*s, y-h*0.72), (x+36*s, y-3*s), (x+12*s, y-3*s)], _shade(dress, 0.84), sw=0)
+    g += f'<path d="M{x-28*s},{y-h*0.64} q{0},{-h*0.34} {28*s},{-h*0.34} q{28*s},0 {28*s},{h*0.34} q{-28*s},{h*0.09} {-56*s},0z" fill="{scarf}" stroke="{INK}" stroke-width="2"/>'
     return g
 
 def stairs(x0, y0, x1, y1, wb, wt, n=22, col="#e6e0d6"):

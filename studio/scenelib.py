@@ -61,7 +61,7 @@ def outdoor(u, body="", actors=(), seed=1, sky="dawnsky", sun=(900, 560), far="m
 
 
 def room(u, wall="", floor="", actors=(), night=False, lamp=(230, 470), move="push", win=True):
-    a = W(u + "a", room_wall(col="#4a4560" if night else "#e9e2d6", floor=1420, sky="nightsky" if night else "dawnsky", win=win) + lantern(lamp[0], lamp[1], 1.4) + wall)
+    a = W(u + "a", room_wall(col="#7a6f78" if night else "#e9e2d6", floor=1420, sky="nightsky" if night else "dawnsky", win=win) + lantern(lamp[0], lamp[1], 1.4) + wall)
     c = W(u + "c", floor)
     return {"layers": [L(a, .6, flicker=[[lamp[0], lamp[1] + 60, 170]]), L(c, 1.0, **({"actors": list(actors)} if actors else {}))],
             "screen_particles": [["dust", 18, [100, 300, 1000, 1300]]], "move": move}
@@ -255,7 +255,7 @@ def scale_deeds(u, seed, label): return insert(u, up(scale(621, 1390, 1.0, tilt=
 def gift(u, seed, label): return outdoor(u, up(gift_box(640, FEET, 1.0), 640, FEET, 2.0), [still(340), still(930, 1.7, "woman")], seed)
 
 @scene("many people, society", "odamlar xalq yigitlar insonlar jamiyat")
-def people(u, seed, label): return outdoor(u, crowd(80, 1400, 1160, 1570, 13, 0.95, 1.25, seed=seed, mix=0.0, coat="#556078"), [], seed, grass=False)
+def people(u, seed, label): return outdoor(u, crowd(80, 1400, 1160, 1570, 13, 0.95, 1.25, seed=seed, mix=0.0, coat="#5f7a6a"), [], seed, grass=False)
 
 @scene("heart, intention, feelings", "qalb yurak niyat ta'sir")
 def heart_scene(u, seed, label): return insert(u, up(heart(621, 1050, 1.0), 621, 1050, 4.2) + sparkle(270, 720, 1.6) + sparkle(980, 660, 1.4), table=None, parts=[["petals", 20, [0, 200, 1080, 1300]]])
@@ -303,7 +303,7 @@ def bier(x, y, s=1.0):
 
 
 @scene("janoza (funeral prayer), the deceased, people pray for the dead", "janoza janozasini janozasi mayyit mayyitning tobut")
-def janoza(u, seed, label): return outdoor(u, up(bier(621, 1330, 1.0), 621, 1330, 1.0) + crowd(110, 1430, 1000, 1540, 9, 0.85, 1.0, seed=seed, mix=0.0, coat="#556078"), [], seed, far="mosque", grass=False, fg="")
+def janoza(u, seed, label): return outdoor(u, up(bier(621, 1330, 1.0), 621, 1330, 1.0) + crowd(110, 1430, 1000, 1540, 9, 0.85, 1.0, seed=seed, mix=0.0, coat="#5f7a6a"), [], seed, far="mosque", grass=False, fg="")
 
 
 @scene("paying a debt, giving money back to someone, taking on someone's debt", "to'layman to'lash to'ladi to'lab uzish uzdi qaytardi")

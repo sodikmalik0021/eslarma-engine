@@ -191,7 +191,7 @@ PROPS = {
     "crossed_badge": (crossed_badge, 1.0, "numbered circle crossed out (a mistake)"),
     "text": (text_card, 1.0, "big short word/phrase on screen (max 3 words, Uzbek)"),
     "crowd": (lambda x, y, s, l: crowd(x - 480, y - 150, x + 480, y + 250, 14, 0.6 * s, 0.9 * s, seed=5, mix=0.5), 1.0, "crowd of people (men and women)"),
-    "men_group": (lambda x, y, s, l: crowd(x - 480, y - 150, x + 480, y + 250, 12, 0.7 * s, 1.0 * s, seed=8, mix=0.0, coat="#556078"), 1.0, "group of men (yigitlar, jamoat)"),
+    "men_group": (lambda x, y, s, l: crowd(x - 480, y - 150, x + 480, y + 250, 12, 0.7 * s, 1.0 * s, seed=8, mix=0.0, coat="#5f7a6a"), 1.0, "group of men (yigitlar, jamoat)"),
     "rays": (lambda x, y, s, l: rays(x, y - 900, 9, 1400, 50, op=0.25), 1.0, "divine light rays from above (rahmat, hidoyat)"),
     "sparkle": (lambda x, y, s, l: sparkle(x, y - 400 * s, 3.5 * s), 1.0, "sparkle (new, shining)"),
     # parts of reel 0018 (state goes in "state")
@@ -226,7 +226,7 @@ def _bg(name, setting):
     if setting == "room_day":
         return [], room_wall(col="#e9e2d6", floor=1600, sky="dawnsky")
     if setting == "room_night":
-        return [], room_wall(col="#3e3a4c", floor=1650, sky="nightsky")
+        return [], room_wall(col="#7a6f78", floor=1650, sky="nightsky")
     if setting == "card":
         return [], rect(0, 0, SW, SH, "#efe6d4", sw=0)
     if setting == "desert":

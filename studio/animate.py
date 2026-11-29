@@ -141,15 +141,16 @@ def corner_logo(fr):
         # only the white arch of the logo, no background (owner 2026-11-29); a soft shadow keeps it visible on light scenes
         lp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo_arch.png")
         lg = Image.open(lp).convert("RGBA")
-        h = 96; w = round(lg.width * h / lg.height)
+        h = 80; w = round(lg.width * h / lg.height)
         lg = lg.resize((w, h), Image.LANCZOS)
         pad = 14
         al = np.zeros((h + 2 * pad, w + 2 * pad), np.float32)
         al[pad:pad + h, pad:pad + w] = np.array(lg)[..., 3] / 255.0
-        sh = cv2.GaussianBlur(al, (0, 0), 4) * 0.45
+        sh = cv2.GaussianBlur(al, (0, 0), 3.5) * 0.7
         _corner = (al[..., None] * 0.95, sh[..., None])
     al, sh = _corner
-    hh, ww = al.shape[:2]; x, y = W - 40 - ww, 56
+    hh, ww = al.shape[:2]  # under the subtitles, where "eslarma.uz" used to be (owner 2026-11-29)
+    x, y = W // 2 - ww // 2, int(H * float(SET.get("sub_y", 0.775))) + 44
     roi = fr[y:y + hh, x:x + ww].astype(np.float32)
     roi = roi * (1 - sh)                       # shadow
     roi = roi * (1 - al) + 255.0 * al          # white arch
