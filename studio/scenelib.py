@@ -69,7 +69,7 @@ def room(u, wall="", floor="", actors=(), night=False, lamp=(230, 470), move="pu
 
 def insert(u, body, night=False, table="#b98d57", ty=1380, move="push", parts=None):
     """close detail: one big object with soft light"""
-    a = W(u + "a", rect(0, 0, SW, SH, "#3d3a55" if night else "#e9e0cc", sw=0) + rays(621, 250, 11, 1700, 80, op=0.28))
+    a = W(u + "a", rect(0, 0, SW, SH, "#5a5060" if night else "#efe3cf", sw=0) + rays(621, 250, 11, 1700, 80, op=0.28))
     c = W(u + "c", (tabletop(ty, table) if table else "") + body)
     return {"layers": [L(a, .5), L(c, 1.0)], "screen_particles": parts or [["dust", 24, [100, 250, 1000, 1200]]], "move": move,
             "cam": {"zoom": [1.0, 1.1] if move == "push" else [1.1, 1.0], "focus": [0.5, 0.48]}}
@@ -89,10 +89,10 @@ def house(x, y, s=1.0):
 def tabletop(y, col):
     """table with a plain runner cloth so the lower third is not empty"""
     g = rect(-40, y, SW + 80, 1000, col, sw=2.5) + rect(-40, y + 70, SW + 80, 10, INK, sw=0)
-    g += poly([(230, y), (1012, y), (1130, SH + 40), (110, SH + 40)], "#3f6b4c") + poly([(262, y), (980, y), (1088, SH + 40), (152, SH + 40)], "#4f7d5c")
+    g += poly([(230, y), (1012, y), (1130, SH + 40), (110, SH + 40)], "#a85a4c") + poly([(262, y), (980, y), (1088, SH + 40), (152, SH + 40)], "#b9685a")
     for k in range(5):
         yy = y + 120 + k * 150; h = 34 + k * 3
-        g += poly([(621, yy - h), (621 + h * 1.5, yy), (621, yy + h), (621 - h * 1.5, yy)], "#e2b84f")
+        g += poly([(621, yy - h), (621 + h * 1.5, yy), (621, yy + h), (621 - h * 1.5, yy)], "#e8d3ae", sw=1.4)  # suzani-like runner
     return g
 
 
