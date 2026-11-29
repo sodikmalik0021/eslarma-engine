@@ -791,7 +791,7 @@ def cmd_plan(src):
                 # no big words on the screen (bashar.uz shows none): only a short label on a thing that carries writing
                 for q in d.get("props", []):
                     lab = str(q.get("label") or "").strip()
-                    q["label"] = lab[:12] if q.get("name") in ("calendar", "scroll", "debt", "milestone", "badge", "crossed_badge") and len(lab) <= 12 else ""
+                    q["label"] = lab[:10] if q.get("name") in ("calendar", "scroll", "debt") and len(lab) <= 10 else ""
                 sh.update(scene="composed", setting=d.get("setting"), props=d.get("props", []), actors=d.get("actors", []),
                           text="", camera=d.get("camera") or "push", particles="")
             shots.append(sh)
