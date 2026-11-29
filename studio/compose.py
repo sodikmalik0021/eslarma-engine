@@ -252,6 +252,11 @@ def build_shot(sh, name):
         layers = _sky(name + "s", "dawnsky", sun=(850, 760))
         cam = Cam(f=1250, h=1.7, vx=SW * 0.55, vy=1080)
         body = street3d(cam, seed=3) + (car_on_road(cam, -1.9, 9.0, body="#f1efe8", flowers=False, ribbon=False, uid=name) if sh.get("car") else "")
+    if setting in ("village", "outdoor_day", "outdoor_sunset", "meadow"):  # fill the frame like bashar.uz: a path, trees at the edges
+        import kitb as _kbb
+        hs = sum(map(ord, name)) % 7
+        body += f'<path d="M{430+hs*10},1460 L{760-hs*6},1460 L{1000+hs*12},2208 L{180-hs*8},2208z" fill="#e8d9bf" stroke="#4a4038" stroke-width="1.5" opacity="0.9"/>'
+        body += _kbb.tree_wc(150 + hs * 6, 1720, 2.0, seed=hs) + _kbb.tree_wc(1100 - hs * 5, 1780, 1.8, seed=hs + 3)
     props = sorted(sh.get("props", [])[:4], key=lambda p: DEPTH.get(p.get("depth"), DEPTH["mid"])[0])
     for p in props:
         if p.get("name") not in PROPS:
