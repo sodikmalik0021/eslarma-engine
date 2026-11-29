@@ -311,7 +311,9 @@ ROLE_RU = {"own_view": "the speaker's own view", "quoted_wrong_view": "a WRONG v
 
 MEANING_RULES = """You are an Uzbek native speaker and an Islamic scholar's editor. A reel is cut from a talk of Abdulloh domla.
 For EVERY phrase write what the speaker MEANS at that moment, inside the whole speech: the idea, not a word-by-word translation.
-Uzbek idioms and religious words carry their own meaning: "dunyo kechib yuradi" = lives only for worldly cares; "g'am" = worry/grief;
+Uzbek idioms and religious words carry their own meaning: "ko'rpangga qarab oyoq uzat" = live within your means;
+"beling chiqadi" = the burden will break you; "ko'zi to'ymaydi" = never satisfied; "qo'li ochiq" = generous; "boshi berk ko'cha" = a dead end;
+"dunyo kechib yuradi" = lives only for worldly cares; "g'am" = worry/grief;
 "va'da berib xilof qiladi" = breaks his promise; "yolg'on gapiradi" = tells lies; "qarz" = debt; "nafs" = desires; "rizq" = provision;
 "qalb/dil" = inner heart; "yo'l" often = way of life; "nur" = guidance; "balo" = trial; "oxirat" = the hereafter.
 Use the SPEECH ANALYSIS: if a phrase is a quoted wrong view, irony or a hint, write what the SPEAKER means by it
@@ -369,6 +371,10 @@ MORE EXAMPLES:
  "Kattadur, kichikdur, koshonadur, cho'ldivordur, lekin uyingiz bor" -> {"see":"a big house and a small hut, both are homes","type":"wide","setting":"village","props":[{"name":"houses_mix","slot":"center","depth":"mid"}]}
  "O'g'lingiz bor, qizingiz bor, nabirangiz bor" -> {"see":"an old man sits on the tapchan with his son, daughter and grandchild","type":"medium","setting":"village","props":[{"name":"tapchan","slot":"center","depth":"mid"},{"name":"person","state":"oldman-sit-right","slot":"left","depth":"mid"},{"name":"person","state":"boy-stand-left","slot":"right","depth":"mid"}]}
  "Mashinangizni ko'rganingizda qalbingiz yayraydi" -> {"see":"a man looks at his car in the yard","type":"medium","setting":"village","props":[{"name":"car","state":"left","slot":"right","depth":"mid"},{"name":"person","state":"man-stand-right","slot":"left","depth":"mid"}]}
+ "Ko'rpangga qarab oyoq uzatmaysanmi?" -> {"see":"a man under a too short blanket, his feet stick out: live within your means","type":"medium","setting":"room_day","props":[{"name":"short_blanket","slot":"center","depth":"mid"}]}
+ "Nimaga shoshilasan?" -> {"see":"a young man hurries along the road","type":"medium","setting":"village","props":[{"name":"person","state":"man-walk-right","slot":"left","depth":"mid"}]}
+ "1200 dollarga iPhone oladi" -> {"see":"a young man holds out coins for a new phone","type":"detail","setting":"card","props":[{"name":"phone","slot":"center","depth":"mid"},{"name":"coins","slot":"left","depth":"near"}]}
+ Sport, dumbbells or a gym ONLY when the talk is about sport; a big word on the screen is never a picture.
  "Qarz berib turing" -> {"see":"one man gives money to another","type":"medium","setting":"village","props":[{"name":"person","state":"man-give-right","slot":"left","depth":"mid"},{"name":"person","state":"man-stand-left","slot":"right","depth":"mid"},{"name":"coins","slot":"center","depth":"near"}]}
 Return ONLY JSON {"world": "one sentence", "shots": [{"i": phrase index, "see": "...", "type": "...", "scene": "library scene name or empty",
  "setting": "...", "props": [...], "actors": [...], "camera": "push|pull|left|right"}, ...]} for ALL the phrases you are given."""

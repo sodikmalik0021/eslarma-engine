@@ -347,3 +347,10 @@ PROPS.update({
     "bank": (lambda x, y, s, l, st="": _kp.bank(x, y, 0.9 * s, l or "BANK"), 1.0, "bank building with columns (bank, credit, interest)"),
     "houses_mix": (lambda x, y, s, l, st="": _kp.houses_mix(x, y, 0.9 * s), 1.0, "a big rich house next to a small poor hut (rich and poor, big or small home)"),
 })
+
+
+# the house drawn by the bashar.uz kit, no big words on screen (the picture must say it), an idiom part
+PROPS["house"] = (house, 0.9, "Uzbek family home with an ayvon; label 'A,B,C' puts up to 3 foundation stones under it")
+PROPS.pop("text", None)
+PROPS["short_blanket"] = (lambda x, y, s, l, st="": _kp.short_blanket(x, y - 40, 1.9 * s), 1.0,
+                          "a man under a blanket that is too short, feet sticking out (idiom 'ko'rpangga qarab oyoq uzat' = live within your means, don't spend more than you have)")

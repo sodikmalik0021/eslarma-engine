@@ -201,3 +201,15 @@ def houses_mix(x, y, s=1.0):
     g += f'<rect x="{x+150*s:.1f}" y="{y-80*s:.1f}" width="{44*s:.1f}" height="{80*s:.1f}" fill="#8a6a55" stroke="{INK}" stroke-width="1.4"/>'
     g += f'<rect x="{x+230*s:.1f}" y="{y-120*s:.1f}" width="{40*s:.1f}" height="{36*s:.1f}" fill="#f2d48c" stroke="{INK}" stroke-width="1.2"/>'
     return g
+
+
+def short_blanket(x, y, s=1.0):
+    """'ko'rpangga qarab oyoq uzat': a man lying under a blanket that is too short, his feet stick out (live within your means)"""
+    g = f'<rect x="{x-300*s:.1f}" y="{y-60*s:.1f}" width="{600*s:.1f}" height="{60*s:.1f}" fill="#b9685a" stroke="{INK}" stroke-width="2"/>'
+    g += f'<ellipse cx="{x-250*s:.1f}" cy="{y-82*s:.1f}" rx="{45*s:.1f}" ry="{24*s:.1f}" fill="#f1ece2" stroke="{INK}" stroke-width="1.6"/>'
+    g += f'<ellipse cx="{x-245*s:.1f}" cy="{y-110*s:.1f}" rx="{26*s:.1f}" ry="{24*s:.1f}" fill="{HAIR}" stroke="{INK}" stroke-width="1.6"/>'
+    g += f'<path d="M{x-235*s:.1f},{y-128*s:.1f} q{-26*s:.1f},{-4*s:.1f} {-36*s:.1f},{18*s:.1f} q{20*s:.1f},{-4*s:.1f} {36*s:.1f},{0}z" fill="{CAP}" stroke="{INK}" stroke-width="1.2"/>'
+    g += f'<path d="M{x-210*s:.1f},{y-70*s:.1f} Q{x-60*s:.1f},{y-150*s:.1f} {x+130*s:.1f},{y-70*s:.1f}z" fill="#5e8f86" stroke="{INK}" stroke-width="2"/>'  # the short blanket
+    g += f'<path d="M{x+130*s:.1f},{y-86*s:.1f} L{x+230*s:.1f},{y-86*s:.1f} L{x+230*s:.1f},{y-66*s:.1f} L{x+130*s:.1f},{y-66*s:.1f}z" fill="#7a7a72" stroke="{INK}" stroke-width="1.6"/>'  # legs out
+    g += f'<ellipse cx="{x+245*s:.1f}" cy="{y-82*s:.1f}" rx="{16*s:.1f}" ry="{20*s:.1f}" fill="{SKIN}" stroke="{INK}" stroke-width="1.6"/>'  # bare feet
+    return g
