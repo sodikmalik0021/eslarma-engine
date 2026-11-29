@@ -1,0 +1,35 @@
+name: trial
+# A test reel for the owner: plan + render + QA of one source video with another picture mode. Nothing is published,
+# the queue is not touched; the video and its frames come back as a workflow artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      src: { description: "source video, e.g. src_0039.mp4", required: true }
+      art: { description: "picture mode: flux | 0", default: "flux" }
+permissions: { contents: read }
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env: { GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}", HF_TOKEN: "${{ secrets.HF_TOKEN }}", LOCAL_MODEL: "gemma3:12b", ART_MODE: "${{ inputs.art }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
+      - uses: actions/cache@v4
+        with: { path: ~/.ollama/models, key: models-1 }
+      - run: bash run.sh setup && bash run.sh machine
+      - name: make
+        run: |
+          S="${{ inputs.src }}"; ID=${S#src_}; ID=${ID%.mp4}
+          git -C priv fetch -q --depth 1 origin refs/heads/videos && git -C priv show "FETCH_HEAD:$S" > /tmp/$S
+          mkdir -p trial
+          for a in plan render; do timeout 200m python3 tools/auto_reel.py $a $S /tmp/$S > trial/$a.log 2>&1 || { tail -50 trial/$a.log; exit 1; }; done
+          python3 tools/qa.py $S /tmp/$S > trial/qa.log 2>&1 || true
+          grep -E "painter|painted|paint |director|QA|plan ok" trial/*.log | cut -c1-300
+          cp out/eslarma_$ID.mp4 trial/ ; cp out/*_$ID*.jpg trial/ 2>/dev/null || true
+          cp data/plans/$ID.json trial/plan.json
+          mkdir -p trial/art && cp /tmp/art_$ID/*.jpg trial/art/ 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: trial, path: trial, retention-days: 7 }

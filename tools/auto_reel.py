@@ -391,6 +391,81 @@ def literal_fix(ph, dshot, scenelib):
     return fixed
 
 
+PAINTER_RULES = """You are the director of eslarma.uz reels (talks of Abdulloh domla, Uzbek, Islamic). A painter (FLUX) will paint ONE
+picture for every shot. The painter knows NOTHING about the talk: he paints only what you write. So write each picture so exactly and
+concretely that the viewer, seeing it while the words sound, understands the MEANING of these words at once.
+For each shot you get: the spoken words (Uzbek), their meaning (Russian), what the viewer must see, the role of the words.
+Write each "prompt" in English, 50-100 words, in this order:
+ 1. framing: wide shot / medium shot / close-up (change it between neighbouring shots);
+ 2. the place with 2-3 concrete Uzbek details (mud-brick courtyard with a grape trellis, tapchan with a dastarkhan, blue-tiled mosque,
+    Tashkent street with poplars, bazaar stall with melons, room with suzani and kurpacha, bank office, kitchen with a samovar...);
+ 3. time of day and light;
+ 4. who is there: when THE HERO appears, copy his description word for word every time; other people get their own short description;
+ 5. the exact pose and action, described so the body cannot be drawn wrong ("lies on his back, legs stretched straight toward the viewer,
+    both bare feet stick out past the end of the quilt"; "kneels on a prayer rug, forehead and palms on the ground"; "hands money to
+    another man with his right hand");
+ 6. the things and their STATE that carry the meaning (an empty wallet, a pile of unpaid bills, a broken pot, a full dastarkhan...);
+ 7. the feeling, shown by posture (head down, shoulders heavy, smiling and relaxed).
+Meaning rules:
+- Show the MEANING, not single words. Idioms by meaning ("ko'rpangga qarab oyoq uzat" = a man under a too short quilt).
+- Abstract ideas become a concrete everyday Uzbek situation that shows them (greed = a man staring at a neighbour's new car while his
+  own family waits; patience = a farmer watering a small sapling in dry soil).
+- A quoted WRONG view: show the person who holds it and where it leads, never as if it were right.
+- dua: a man with both open palms raised; prayer: men in a row on rugs; death: men carrying a covered bier, no body shown.
+Decency (always): women only in long modest dress and hijab; never draw the Prophet, angels, Allah or any holy person;
+no alcohol, pigs, crosses, churches, idols, nudity; no written words anywhere (no signs, no papers with writing, no screens with text,
+no books with readable pages).
+Return ONLY JSON {"hero": "one sentence: age, face, beard, clothes of the recurring hero",
+ "shots": [{"k": shot number, "prompt": "..."}, ...]} for ALL the shots you are given."""
+
+
+def art_mode():
+    return os.environ.get("ART_MODE") or settings().get("art_on") or "0"
+
+
+def flux_prompts(plan, full, ph, mean, role, dshot, speech):
+    """the director writes for the painter every picture in detail (flux mode)"""
+    idx = {" ".join(p["text"].split()): i for i, p in enumerate(ph)}
+    heads = [k for k, s in enumerate(full) if not s.get("continues")]
+    rows = []
+    for k in heads:
+        s = full[k]
+        i = next((j for t, j in idx.items() if " ".join(s["says"].split()).startswith(t)), None)
+        d = dshot.get(i) or {} if i is not None else {}
+        rl = role.get(i, {}).get("role", "own_view") if i is not None else "own_view"
+        rows.append(f"{k}: WORDS: {s['says']} || MEANING: {mean.get(i, {}).get('ru', '?') if i is not None else '?'}"
+                    + (f" || MUST SEE: {d.get('see')}" if d.get("see") and d.get("see") not in ("library", "literal", "variety") else "")
+                    + (f" || ROLE: {ROLE_RU.get(rl, rl)}" if rl != "own_view" else ""))
+    got, hero = {}, ""
+    for c0 in range(0, len(rows), 10):
+        part = rows[c0:c0 + 10]
+        keep = f"\n\nTHE HERO OF THIS REEL (copy word for word): {hero}" if hero else ""
+        r, mdl = ask(PAINTER_RULES + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
+                     lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(part), 5000, strong=True)
+        print(f"painter part {c0 // 10 + 1}: {mdl}, {len((r or {}).get('shots', []))} pictures", flush=True)
+        if not r:
+            continue
+        hero = hero or str(r.get("hero") or "")
+        for y in r["shots"]:
+            try:
+                k, pr = int(y["k"]), " ".join(str(y.get("prompt") or "").split())
+            except Exception:
+                continue
+            if k in heads and len(pr.split()) >= 15:
+                got[k] = pr
+    plan["hero"] = hero
+    last = ""
+    for k, s in enumerate(full):
+        if not s.get("continues"):
+            last = got.get(k, "")
+        s["visual"] = last
+        s.pop("fresh", None)
+    hw = [w.strip(".,!?").lower() for w in plan.get("hook", "").split()][:3]
+    cov = next((full[k]["visual"] for k in heads if full[k]["visual"] and all(w in full[k]["says"].lower() for w in hw)), None)
+    plan["cover_visual"] = cov or next((full[k]["visual"] for k in heads if full[k]["visual"]), None)
+    print(f"painter: {len(got)} of {len(heads)} pictures described; hero = {hero}")
+
+
 DIRECTOR_RULES = """You are the director of eslarma.uz reels and you work exactly like the human director who made the best reel
 (0018 "Hali emas — hech qachonmi?", 1600 views). His method:
 1. Understand the whole talk (see SPEECH ANALYSIS) and choose ONE WORLD that carries it (e.g. a traveller with his camel on the desert road
@@ -677,14 +752,14 @@ def cmd_plan(src):
     theme = [s for s in (th or {}).get("theme", []) if s in scenelib.SCENES]
     print("theme:", theme)
     pics, cover_pic = {}, None
-    pr, _ = (None, None) if settings().get("art_on") == "0" else ask(f"{PIC_RULES}{owner_wishes()}\n\nWHOLE SPEECH: {speech}\n\nPHRASES:\n" + "\n".join(f"{i}: {p['text']}" for i, p in enumerate(ph)),
+    pr, _ = (None, None) if art_mode() in ("0", "flux") else ask(f"{PIC_RULES}{owner_wishes()}\n\nWHOLE SPEECH: {speech}\n\nPHRASES:\n" + "\n".join(f"{i}: {p['text']}" for i, p in enumerate(ph)),
                 lambda x: isinstance(x, dict) and isinstance(x.get("pics"), list) and sum(pic_ok(y.get("pic")) for y in x["pics"] if isinstance(y, dict)) >= 0.8 * len(ph), 4000)
     if pr:
         pics = {int(y["i"]): " ".join(y["pic"].split()) for y in pr["pics"] if isinstance(y, dict) and str(y.get("i", "")).isdigit() and pic_ok(y.get("pic"))}
         cover_pic = pr.get("cover") if pic_ok(pr.get("cover")) else None
     print(f"own pictures: {len(pics)} of {len(ph)}")
 
-    art_off = settings().get("art_on") == "0"
+    art_off = art_mode() in ("0", "flux")  # flux: planned like the drawn scenes, then the painter gets every picture described
 
     def fresh():  # topic scenes (with paintings: only those that still have an unseen painting)
         return list(theme) if art_off else [s for s in theme if any(v not in shown for v in art_prompts.ART.get(s, []))]
@@ -875,6 +950,8 @@ def cmd_plan(src):
     uses.pop("composed", None)  # every composed picture is a different one
     if full and not pics and uses and max(uses.values()) > max(3, 0.3 * len(full)):  # own pictures differ even within one scene
         flags.append(f"repetitive: one scene used {max(uses.values())} times in {len(full)} shots")
+    if art_mode() == "flux":
+        flux_prompts(plan, full, ph, mean, role, dshot, speech)
     for s in full:
         s["palette"] = plan["palette"]
     plan.update(model=", ".join(sorted(x for x in models if x)), duration=dur, quality_flags=flags)
@@ -890,8 +967,19 @@ CAMS_NEXT = {"push": "left", "left": "pull", "pull": "right", "right": "push"}
 
 def paint(plan, shots, rid):
     """paint every distinct visual with the open model (own process, so its memory is freed); {visual: jpg path}"""
-    if os.environ.get("OPEN_ART", "1") != "1" or settings().get("art_on") == "0":  # art_on=0: the drawn vector scenes, like reel 0018
+    if os.environ.get("OPEN_ART", "1") != "1" or art_mode() == "0":  # art_on=0: the drawn vector scenes, like reel 0018
         return {}
+    if art_mode() == "flux":  # FLUX paints every picture the director described
+        vis = list(dict.fromkeys([s["visual"] for s in shots if s.get("visual")] + ([plan["cover_visual"]] if plan.get("cover_visual") else [])))
+        import flux_art
+        seed = int(hashlib.md5(rid.encode()).hexdigest()[:6], 16)
+        got = flux_art.generate([{"name": f"p{k:02d}", "prompt": v, "seed": seed + k} for k, v in enumerate(vis)], f"/tmp/art_{rid}")
+        art = {v: got[f"p{k:02d}"] for k, v in enumerate(vis) if f"p{k:02d}" in got}
+        if len(art) < 0.9 * len(vis):  # a half-painted reel is never published
+            plan.setdefault("quality_flags", []).append(f"fallback-like: only {len(art)} of {len(vis)} pictures painted")
+            json.dump(plan, open(paths(f"src_{rid}.mp4")[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print("painted", len(art), "of", len(vis))
+        return art
     vis = list(dict.fromkeys([s["visual"] for s in shots if s.get("visual")] + ([plan["cover_visual"]] if plan.get("cover_visual") else [])))
     if not vis:
         return {}
