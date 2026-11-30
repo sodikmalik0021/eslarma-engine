@@ -54,17 +54,19 @@ def layers(phrases, work):
     head = open(os.path.join(ZD, "nums_head.html"), encoding="utf-8").read()
     spr = {}
     for total in sorted({t for _, t in phrases}):
-        cells = "".join(f'<div class="c" style="left:{(n % 6) * 360}px;top:{(n // 6) * 220}px"><div class="count" style="top:0"><b>{n}</b><span>/ {total}</span></div></div>'
-                        for n in range(total + 1))
-        rows = total // 6 + 1
-        p = os.path.join(work, f"nums{total}.html")
-        open(p, "w", encoding="utf-8").write(head.replace("html,body{width:1080px;height:1920px", f"html,body{{width:2160px;height:{rows * 220}px")
-                                             .replace("body{position:relative;background:", "body{position:relative;background:transparent;--x:")
-                                             + "<style>.c{position:absolute;width:360px;height:220px}</style><body>" + cells + "</body></html>")
-        chrome(p, p[:-5] + ".png", 2160, rows * 220, transparent=True)
-        sheet = Image.open(p[:-5] + ".png").convert("RGBA")
-        for n in range(total + 1):
-            spr[(total, n)] = sheet.crop(((n % 6) * 360, (n // 6) * 220, (n % 6) * 360 + 360, (n // 6) * 220 + 220))
+        for s0 in range(0, total + 1, 36):  # sheets of 36 numbers: a very tall screenshot comes out blank
+            ns = list(range(s0, min(total, s0 + 35) + 1))
+            cells = "".join(f'<div class="c" style="left:{(j % 6) * 360}px;top:{(j // 6) * 220}px"><div class="count" style="top:0"><b>{n}</b><span>/ {total}</span></div></div>'
+                            for j, n in enumerate(ns))
+            p = os.path.join(work, f"nums{total}_{s0}.html")
+            open(p, "w", encoding="utf-8").write(head.replace("html,body{width:1080px;height:1920px", "html,body{width:2160px;height:1320px")
+                                                 .replace("body{position:relative;background:", "body{position:relative;background:transparent;--x:")
+                                                 + "<style>.c{position:absolute;width:360px;height:220px}</style><body>" + cells + "</body></html>")
+            chrome(p, p[:-5] + ".png", 2160, 1320, transparent=True)
+            sheet = Image.open(p[:-5] + ".png").convert("RGBA")
+            for j, n in enumerate(ns):
+                spr[(total, n)] = sheet.crop(((j % 6) * 360, (j // 6) * 220, (j % 6) * 360 + 360, (j // 6) * 220 + 220))
+                assert spr[(total, n)].getbbox(), f"counter sprite {n}/{total} is empty"
     return bases, spr
 
 
