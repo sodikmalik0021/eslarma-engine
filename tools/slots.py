@@ -6,8 +6,14 @@ from datetime import datetime, timedelta, timezone
 
 TZ = timezone(timedelta(hours=6))  # Bishkek
 DEFAULT = ["09:00", "13:00", "17:00", "21:00"]
+ZIKR = ["06:30", "12:00", "18:00"]
 LATE = timedelta(hours=3, minutes=30)  # how long after a slot it may still be filled
 GAP = timedelta(minutes=75)            # never two posts closer than this
+
+
+def zikr_slots(state):
+    """the 3 daily "say the zikr with us" reels (owner 2026-11-30); empty list = off"""
+    return list(state.get("zikr_slots") if state.get("zikr_slots") is not None else ZIKR)
 
 
 def parse(x):
@@ -30,7 +36,7 @@ def due_slot(queue, state, now=None):
             return None
     if any(i.get("status") == "approved" for i in queue):
         return None  # one is already on its way
-    for hhmm in reversed(state.get("slots") or DEFAULT):
+    for hhmm in sorted(set((state.get("slots") or DEFAULT) + zikr_slots(state)), reverse=True):
         h, m = map(int, hhmm.split(":"))
         s = now.replace(hour=h, minute=m, second=0, microsecond=0)
         if s <= now <= s + LATE:
@@ -45,15 +51,13 @@ def assign(queue, state, now=None):
     slot = due_slot(queue, state, now)
     if not slot:
         return None, None
-    ready = sorted((i for i in queue if i.get("status") == "ready"), key=lambda i: i.get("ready_at") or "")
+    zikr = slot[11:16] in zikr_slots(state)  # zikr slots take zikr reels, the other slots take the lecture reels
+    ready = sorted((i for i in queue if i.get("status") == "ready" and (i.get("type") == "zikr") == zikr), key=lambda i: i.get("ready_at") or "")
     if ready:
         ready[0].update(status="approved", slot=slot)
         return ready[0], None
-    if state.get("empty_slot_told") != slot:
-        state["empty_slot_told"] = slot
-        return None, f"⚠️ Слот {slot[11:16]}: нет готового ролика, прошедшего проверку. Выпущу, как только появится."
     return None, None
 
 
 def stock(queue):
-    return (sum(i.get("status") == "ready" for i in queue), sum(i.get("status") == "downloaded" for i in queue))
+    return (sum(i.get("status") == "ready" and i.get("type") != "zikr" for i in queue), sum(i.get("status") == "downloaded" for i in queue))

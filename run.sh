@@ -72,7 +72,7 @@ EOF
 }
 
 cycle() { # beat.yml: keep the stock full, wake the publisher
-N=$(python3 -c "import json;q=json.load(open('data/queue.json'));c=lambda s:sum(i.get('status')==s for i in q);print(int(c('ready')+c('approved')+c('awaiting_approval')<6 and (c('downloaded')>0 or any(i.get('status')=='needs_owner' and i.get('video_asset') and not i.get('publish_started') and i.get('rounds',0)<2 for i in q))))")
+N=$(python3 -c "import json;q=json.load(open('data/queue.json'));c=lambda s:sum(i.get('status')==s and i.get('type')!='zikr' for i in q);print(int(c('ready')+c('approved')+c('awaiting_approval')<6 and (c('downloaded')>0 or any(i.get('status')=='needs_owner' and i.get('video_asset') and not i.get('publish_started') and i.get('rounds',0)<2 for i in q))))")
 if [ "$N" = 1 ] && [ -z "$(gh run list -w produce.yml -L 6 --json status -q '.[]|select(.status!="completed").status')" ]; then gh workflow run produce.yml; fi
 
 W=$(python3 - <<'EOF'
@@ -81,10 +81,10 @@ sys.path.insert(0, "tools"); import slots
 from datetime import datetime
 st, q = json.load(open("data/state.json")), json.load(open("data/queue.json"))
 now, w = datetime.now(slots.TZ), -1
-for x in st.get("slots") or slots.DEFAULT:
+for x in sorted(set((st.get("slots") or slots.DEFAULT) + slots.zikr_slots(st))):
     h, m = map(int, x.split(":")); d = (now.replace(hour=h, minute=m, second=20, microsecond=0) - now).total_seconds()
     if 0 < d <= 100 * 60: w = int(d)
-if w < 0 and slots.due_slot(q, st) and any(i.get("status") == "ready" for i in q): w = 0   # a missed slot
+if w < 0 and slots.due_slot(q, st) and any(i.get("status") == "ready" for i in q): w = 0   # a missed slot (lecture or zikr)
 if w < 0:  # otherwise look at Telegram about once an hour
     try: last = datetime.fromisoformat(open("data/tick").read().strip().replace("Z", "+00:00"))
     except Exception: last = None
@@ -97,7 +97,7 @@ if [ "$W" -ge 0 ]; then sleep "$W"; bash run.sh beat; fi
 }
 
 need() {
-python3 -c "import json;q=json.load(open('data/queue.json'));c=lambda s:sum(i.get('status')==s for i in q);print(int(c('ready')+c('approved')+c('awaiting_approval')<6 and (c('downloaded')>0 or any(i.get('status')=='needs_owner' and i.get('video_asset') and not i.get('publish_started') and i.get('rounds',0)<2 for i in q))))"
+python3 -c "import json;q=json.load(open('data/queue.json'));c=lambda s:sum(i.get('status')==s and i.get('type')!='zikr' for i in q);print(int(c('ready')+c('approved')+c('awaiting_approval')<6 and (c('downloaded')>0 or any(i.get('status')=='needs_owner' and i.get('video_asset') and not i.get('publish_started') and i.get('rounds',0)<2 for i in q))))"
 }
 
 machine() { # packages and models
@@ -122,6 +122,26 @@ make() { # produce.yml: whole job
 next() { # tell the publisher, then queue the following reel here: the beat would still see this run as active
   setup; beat
   if [ -f /tmp/took ] && [ "$(need)" = 1 ]; then gh workflow run produce.yml || true; fi
+}
+
+zikr() { # zikr.yml: keep 3 "say the zikr with us" reels ready (fixed texts, no model)
+  setup || return 1; fresh
+  sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null; pip install --quiet "opencv-python-headless<5" numpy pillow
+  ZIKR_MADE=/tmp/zm.json python3 tools/zikr_reel.py make "${1:-3}" || return 1
+  [ -s /tmp/zm.json ] && [ "$(cat /tmp/zm.json)" != "[]" ] || { echo "stock of zikr reels is full"; return 0; }
+  rm -rf /tmp/media; pg worktree prune
+  pg fetch -q --depth 1 origin refs/heads/media && pg worktree add -q --detach /tmp/media FETCH_HEAD || return 1
+  mkdir -p /tmp/media/out; cp out/eslarma_z*.mp4 out/cover_z*.jpg /tmp/media/out/
+  (cd /tmp/media && git add -A out && git commit -qm "media: zikr reels" && git push -q origin HEAD:refs/heads/media) || return 1
+  fresh
+  python3 - <<'EOF2'
+import json
+q = json.load(open("data/queue.json")); new = json.load(open("/tmp/zm.json"))
+have = {i.get("video_asset") for i in q}
+q += [i for i in new if i["video_asset"] not in have]
+json.dump(q, open("data/queue.json", "w"), ensure_ascii=False, indent=1)
+EOF2
+  save "zikr: $(python3 -c "import json;print(' '.join(i['video_asset'] for i in json.load(open('/tmp/zm.json'))))")" data
 }
 
 "$@"
