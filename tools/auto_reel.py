@@ -395,7 +395,8 @@ PAINTER_RULES = """You are the director of eslarma.uz reels (talks of Abdulloh d
 picture for every shot. The painter knows NOTHING about the talk: he paints only what you write. So write each picture so exactly and
 concretely that the viewer, seeing it while the words sound, understands the MEANING of these words at once.
 For each shot you get: the spoken words (Uzbek), their meaning (Russian), what the viewer must see, the role of the words.
-Write each "prompt" in English, 50-100 words, in this order:
+FLUX draws ONLY what is written and invents the rest badly (extra fingers, signs with nonsense letters, a different face every shot),
+so leave NOTHING to chance. Write each "prompt" in English, 90-150 words, every detail spelled out, in this order:
  1. framing: wide shot / medium shot / close-up (change it between neighbouring shots);
  2. the place with 2-3 concrete Uzbek details (mud-brick courtyard with a grape trellis, tapchan with a dastarkhan, blue-tiled mosque,
     Tashkent street with poplars, bazaar stall with melons, room with suzani and kurpacha, bank office, kitchen with a samovar...);
@@ -405,7 +406,15 @@ Write each "prompt" in English, 50-100 words, in this order:
     both bare feet stick out past the end of the quilt"; "kneels on a prayer rug, forehead and palms on the ground"; "hands money to
     another man with his right hand");
  6. the things and their STATE that carry the meaning (an empty wallet, a pile of unpaid bills, a broken pot, a full dastarkhan...);
- 7. the feeling, shown by posture (head down, shoulders heavy, smiling and relaxed).
+ 7. the feeling, shown by posture (head down, shoulders heavy, smiling and relaxed);
+ 8. camera height and angle (eye level / slightly from above / from behind the hero's shoulder), where the hero stands in the frame
+    (left third, centre), what is in the foreground, middle and background;
+ 9. hands: what EACH hand does and holds ("his right hand holds a phone at chest height, his left hand hangs relaxed");
+ 10. clothes and colours of every person, fabric (cotton shirt, quilted chapan, wool vest), and the main colours of the scene;
+ 11. surfaces: walls, ground, furniture are plain — "plain walls without any signs, posters or writing", "a blank paper", "a phone
+    with a dark screen", money as "folded banknotes seen from the side" — so no letters appear anywhere.
+THE HERO must be identical in every shot: copy his full description (age, face, beard, hair, cap, every piece of clothing and its
+colour) word for word each time he appears, never shorten it.
 Meaning rules:
 - Show the MEANING, not single words. Idioms by meaning ("ko'rpangga qarab oyoq uzat" = a man under a too short quilt).
 - Abstract ideas become a concrete everyday Uzbek situation that shows them (greed = a man staring at a neighbour's new car while his
@@ -417,7 +426,7 @@ Meaning rules:
 Decency (always): women only in long modest dress and hijab; never draw the Prophet, Allah or any holy person; never an angel figure;
 no alcohol, pigs, crosses, churches, idols, nudity; no written words anywhere (no signs, no papers with writing, no screens with text,
 no books with readable pages).
-Return ONLY JSON {"hero": "one sentence: age, face, beard, clothes of the recurring hero",
+Return ONLY JSON {"hero": "a full description: age, face shape, beard, hair, cap, every piece of clothing with colour and fabric",
  "shots": [{"k": shot number, "prompt": "..."}, ...]} for ALL the shots you are given."""
 
 
@@ -443,7 +452,7 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
         part = rows[c0:c0 + 10]
         keep = f"\n\nTHE HERO OF THIS REEL (copy word for word): {hero}" if hero else ""
         r, mdl = ask(PAINTER_RULES + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
-                     lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(part), 5000, strong=True)
+                     lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(part), 8000, strong=True)
         print(f"painter part {c0 // 10 + 1}: {mdl}, {len((r or {}).get('shots', []))} pictures", flush=True)
         if not r:
             continue
@@ -453,7 +462,7 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
                 k, pr = int(y["k"]), " ".join(str(y.get("prompt") or "").split())
             except Exception:
                 continue
-            if k in heads and len(pr.split()) >= 15:
+            if k in heads and len(pr.split()) >= 40:
                 got[k] = pr
     plan["hero"] = hero
     last = ""

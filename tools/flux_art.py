@@ -8,7 +8,7 @@ import json, os, sys, time, urllib.request
 
 STYLE = ("Hand-painted storybook illustration, soft watercolor and gouache on textured paper, warm muted earthy palette, "
          "thin brown ink outlines, gentle natural light, detailed and calm, vertical composition.")
-TAIL = " Correct human anatomy and natural proportions, every limb attached naturally. No text, no letters, no words, no signature, no watermark, no logo."
+TAIL = " Correct human anatomy and natural proportions, every limb attached naturally, five fingers on each hand, the same hero face in every picture. No text, no letters, no words, no signature, no watermark, no logo."
 SPACES = ["https://black-forest-labs-flux-1-schnell.hf.space"]
 W, H = 864, 1536
 
