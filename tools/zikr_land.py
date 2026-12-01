@@ -15,7 +15,7 @@ AYAH = {
     11: ("يُرْسِلِ السَّمَاءَ عَلَيْكُمْ مِدْرَارًا", "«U Zot osmondan ustingizga ketma-ket (baraka yomg'irini) yuboradir»", "Nuh surasi, 11-oyat"),
     12: ("وَيَجْعَلْ لَكُمْ جَنَّاتٍ وَيَجْعَلْ لَكُمْ أَنْهَارًا", "«...va sizlarga bog'u rog'lar hamda anhorlarni beradir»", "Nuh surasi, 12-oyat"),
 }
-CARDS = [(1, 9, 10), (20, 30, 11), (45, 55, 12)]   # counts during which an ayah card is shown
+CARDS = [(1, 8, 10), (18, 30, 11), (42, 56, 12), (68, 76, 12)]   # counts during which an ayah card is shown
 STEPS = [(25, "Yomg'ir"), (50, "Bog'lar"), (75, "Anhorlar"), (100, "Mag'firat")]
 
 
@@ -138,6 +138,9 @@ def scene(n):
     return "".join(o)
 
 
+PART = None  # 1..4: the reel is cut into 4 short parts of 25 counts (owner: nobody watches a minute)
+
+
 def ui(n):
     p = n / TOTAL
     card = next((c for a, b, c in CARDS if a <= n <= b), None)
@@ -152,7 +155,7 @@ def ui(n):
                '<small>Imom Muslim rivoyati</small></div>')
     return (f'<div class="k">BIZ BILAN BIRGA AYTING</div><div class="ar">أَسْتَغْفِرُ اللهَ</div><div class="tr">Astag\'firulloh · Allohdan mag\'firat so\'rayman</div>'
             f'<div class="cnt"><b>{n}</b><span>/ 100</span></div><div class="bar"><div class="fill" style="width:{880 * p:.0f}px"></div>{bar}</div>{c}{end}'
-            '<img class="logo" src="logo_arch.png">')
+            + (f'<div class="part">{PART}-qism · 4</div>' if PART else '') + '<img class="logo" src="logo_arch.png">')
 
 
 CSS = """<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Manrope:wght@500;600;700&display=block" rel="stylesheet"><style>
@@ -171,6 +174,7 @@ svg{position:absolute;inset:0}
 .car{font:400 56px/1.6 Amiri;color:#10301f;direction:rtl}.cuz{font:600 30px/1.35 Manrope;color:#1f3a2c;margin-top:6px}.cref{font:700 20px Manrope;letter-spacing:.15em;color:#149a68;margin-top:12px;text-transform:uppercase}
 .end{position:absolute;top:680px;left:90px;width:900px;padding:40px;border-radius:30px;background:rgba(255,255,255,.93);text-align:center;color:#10301f}
 .end b{display:block;font:400 76px Amiri}.end div{font:600 32px/1.4 Manrope;margin-top:8px}.end small{display:block;margin-top:14px;font:700 20px Manrope;letter-spacing:.15em;color:#149a68;text-transform:uppercase}
+.part{position:absolute;top:650px;width:100%;text-align:center;font:700 22px Manrope;letter-spacing:.25em;color:#1f3a2c;opacity:.7}
 .logo{position:absolute;left:50%;top:1760px;height:80px;transform:translateX(-50%);filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
 </style>"""
 
@@ -179,24 +183,27 @@ def page(n):
     return f'<!doctype html><html><head><meta charset="utf-8">{CSS}</head><body><svg width="1080" height="1920" viewBox="0 0 1080 1920">{scene(n)}</svg>{ui(n)}</body></html>'
 
 
-def render_states(work):
+def render_states(work, n0=0, n1=TOTAL):
     import zikr_reel as Z
     os.makedirs(work, exist_ok=True)
     shutil.copy(os.path.join(ROOT, "studio", "zikr", "logo_arch.png"), os.path.join(work, "logo_arch.png"))
-    for n in range(TOTAL + 1):
+    for n in range(n0, n1 + 1):
         p = os.path.join(work, f"s{n:03d}.html")
         open(p, "w", encoding="utf-8").write(page(n))
         Z.chrome(p, p[:-5] + ".png")
     print("states rendered", flush=True)
 
 
-def build(rid, out_dir):
+def build(rid, out_dir, part=None):
     import cv2
     import zikr_reel as Z
+    global PART
+    PART = part
+    n0, n1 = (25 * (part - 1), 25 * part) if part else (0, TOTAL)
     work = os.path.join("/tmp" if os.name != "nt" else os.environ.get("TEMP", "."), f"land_{rid}")
-    render_states(work)
-    times = [1.6 + PACE * k for k in range(TOTAL)]
-    dur = times[-1] + 4.5
+    render_states(work, n0, n1)
+    times = [1.2 + PACE * k for k in range(n1 - n0)]
+    dur = times[-1] + (4.5 if n1 == TOTAL else 2.2)
     st = {}
 
     def S(n):
@@ -210,10 +217,11 @@ def build(rid, out_dir):
     vw = cv2.VideoWriter(raw, cv2.VideoWriter_fourcc(*"mp4v"), FPS, (W, H))
     for f in range(int(dur * FPS)):
         t = f / FPS
-        n = sum(t >= x for x in times)
-        last = times[n - 1] if n else 0
-        a = min(max((t - last) / 0.45, 0), 1) if n else 1
-        fr = S(n) if a >= 1 or n == 0 else S(n - 1) * (1 - a) + S(n) * a
+        k = sum(t >= x for x in times)
+        last = times[k - 1] if k else 0
+        n = n0 + k
+        a = min(max((t - last) / 0.45, 0), 1) if k else 1
+        fr = S(n) if a >= 1 or k == 0 else S(n - 1) * (1 - a) + S(n) * a
         z = 1.0 + 0.05 * t / dur  # a slow push in over the whole reel
         fr = cv2.resize(fr, None, fx=z, fy=z, interpolation=cv2.INTER_LINEAR)
         y0, x0 = (fr.shape[0] - H) // 2, (fr.shape[1] - W) // 2
@@ -227,10 +235,10 @@ def build(rid, out_dir):
                     cv2.line(fr, (int(x - yy * 0.08) % W, int(yy)), (int(x - yy * 0.08 - 6) % W, int(yy + 34)), (235, 230, 225), 2, cv2.LINE_AA)
             fr = fr * (1 - 0.0) if rain < 0 else fr
         vw.write(np.clip(fr, 0, 255).astype(np.uint8))
-        if f in (int(30 * FPS), int(60 * FPS)):
-            cv2.imwrite(os.path.join(work, f"still_{f}.jpg"), np.clip(fr, 0, 255).astype(np.uint8))
+        if f == int((dur - 1.0) * FPS):
+            cv2.imwrite(os.path.join(work, "still.jpg"), np.clip(fr, 0, 255).astype(np.uint8))
     vw.release()
-    ev = [{"t": x, "wave": (k + 1) in (25, 50, 75, 100)} for k, x in enumerate(times)]
+    ev = [{"t": x, "wave": (n0 + k + 1) in (25, 50, 75, 100)} for k, x in enumerate(times)]
     wav = os.path.join(work, "a.wav")
     Z.sound(ev, dur, wav)
     os.makedirs(out_dir, exist_ok=True)
@@ -243,4 +251,4 @@ def build(rid, out_dir):
 
 
 if __name__ == "__main__":
-    print(build(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "out")))
+    print(build(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "out"), int(sys.argv[3]) if len(sys.argv) > 3 else None))

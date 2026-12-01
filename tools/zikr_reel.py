@@ -21,14 +21,16 @@ IST = ("أَسْتَغْفِرُ اللهَ", "Astag'firulloh", "Allohdan mag'fi
 SBH = ("سُبْحَانَ اللهِ وَبِحَمْدِهِ", "Subhanallohi va bihamdihi", "Allohni hamd bilan poklab yod etaman")
 TAH = ("لَا إِلٰهَ إِلَّا اللهُ", "La ilaha illalloh", "Allohdan o'zga iloh yo'q")
 SAL = ("اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ", "Allohumma solli 'ala Muhammad", "Allohim, Muhammadga salavot yo'llagin")
-SETS = {  # name: ([(phrase, times)], seconds per count, title)
-    "tasbih": ([(SUB, 33), (HAM, 33), (AKB, 33)], 0.85, "Subhanalloh, Alhamdulillah, Allohu akbar"),
-    "istigfor": ([(IST, 100)], 0.85, "Astag'firulloh 100 marta"),
-    "subhanallohi": ([(SBH, 33)], 1.5, "Subhanallohi va bihamdihi"),
-    "tahlil": ([(TAH, 33)], 1.2, "La ilaha illalloh"),
-    "salavot": ([(SAL, 33)], 1.6, "Allohumma solli 'ala Muhammad"),
+SETS = {  # name: ([(phrase, times)], seconds per count, title) — every reel 20-30 s (owner 2026-12-01: nobody watches a minute)
+    "subhanalloh": ([(SUB, 33)], 0.8, "Subhanalloh 33 marta"),
+    "alhamdulillah": ([(HAM, 33)], 0.8, "Alhamdulillah 33 marta"),
+    "allohuakbar": ([(AKB, 33)], 0.8, "Allohu akbar 33 marta"),
+    "subhanallohi": ([(SBH, 33)], 0.8, "Subhanallohi va bihamdihi"),
+    "tahlil": ([(TAH, 33)], 0.8, "La ilaha illalloh"),
+    "salavot": ([(SAL, 10)], 2.0, "Allohumma solli 'ala Muhammad"),
 }
-ORDER = ["tasbih", "istigfor", "subhanallohi", "tahlil", "salavot"]
+LAND = {f"land{k}": k for k in (1, 2, 3, 4)}  # "Yer jonlanadi": Astag'firulloh 100 in 4 parts of 25 (tools/zikr_land.py)
+ORDER = ["land1", "land2", "land3", "land4", "subhanalloh", "alhamdulillah", "allohuakbar", "subhanallohi", "tahlil", "salavot"]
 TAGS = "#zikr #tasbeh #islom #eslatma #eslarma #duo #iymon"
 CHROME = os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chromium") or r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
@@ -299,6 +301,8 @@ def cover(set_name, still, path):
 def build(set_name, rid, out_dir=None):
     out_dir = out_dir or os.path.join(ROOT, "out")
     os.makedirs(out_dir, exist_ok=True)
+    if set_name in LAND:
+        return build_land(LAND[set_name], rid, out_dir)
     work = os.path.join("/tmp" if os.name != "nt" else os.environ.get("TEMP", "."), f"zikr_{rid}")
     mp4 = os.path.join(out_dir, f"eslarma_{rid}.mp4")
     dur = render(set_name, work, mp4)
@@ -312,6 +316,22 @@ def build(set_name, rid, out_dir=None):
     return mp4, plan
 
 
+def build_land(part, rid, out_dir):
+    import zikr_land as L
+    mp4, dur, work = L.build(rid, out_dir, part)
+    title = f"Yer jonlanadi · {part}-qism"
+    SETS["_land"] = ([], 0, title)
+    cover("_land", os.path.join(work, "still.jpg"), os.path.join(out_dir, f"cover_{rid}_w.jpg"))
+    shutil.copy(os.path.join(out_dir, f"cover_{rid}_w.jpg"), os.path.join(out_dir, f"cover_{rid}_g.jpg"))
+    a, b = 25 * (part - 1) + 1, 25 * part
+    ar, uz, ref = L.AYAH[{1: 10, 2: 11, 3: 12, 4: 12}[part]]
+    nxt = f"\n\n{part + 1}-qism — keyingi rolikda." if part < 4 else "\n\nPayg'ambarimiz ﷺ kuniga yuz marta Allohga tavba qilar edilar (Imom Muslim rivoyati)."
+    plan = {"kind": "zikr", "set": f"land{part}", "hook": "Biz bilan birga ayting: " + title, "topic": "zikr", "duration": round(dur, 1),
+            "caption": f"Biz bilan birga ayting 🤍\nAstag'firulloh — {a}–{b} (100 dan)\nAllohdan mag'firat so'rayman\n\n{ar}\n{uz}\n— {ref}{nxt}\n\n{TAGS}",
+            "comment": "", "cta": "", "planned_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    return mp4, plan
+
+
 def make(n_keep=3):
     """keep n zikr reels ready: build, save to the media branch, plan + QA + queue entry in the private data"""
     q = json.load(open(os.path.join(ROOT, "data/queue.json"), encoding="utf-8"))
@@ -321,7 +341,8 @@ def make(n_keep=3):
     for j in range(max(0, n_keep - ready)):
         num = len(zk) + len(made) + 1
         rid = f"z{num:03d}"
-        set_name = ORDER[(num - 1) % len(ORDER)]
+        done = sum(i.get("set") in ORDER for i in zk) + len(made)  # the short rotation (2026-12-01) starts with land1
+        set_name = ORDER[done % len(ORDER)]
         mp4, plan = build(set_name, rid)
         json.dump(plan, open(os.path.join(ROOT, "data/plans", f"{rid}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         os.makedirs(os.path.join(ROOT, "data/qa"), exist_ok=True)
