@@ -402,9 +402,12 @@ so leave NOTHING to chance. Write each "prompt" in English, 90-150 words, every 
     Tashkent street with poplars, bazaar stall with melons, room with suzani and kurpacha, bank office, kitchen with a samovar...);
  3. time of day and light;
  4. who is there: when THE HERO appears, copy his description word for word every time; other people get their own short description;
- 5. the exact pose and action, described so the body cannot be drawn wrong ("lies on his back, legs stretched straight toward the viewer,
-    both bare feet stick out past the end of the quilt"; "kneels on a prayer rug, forehead and palms on the ground"; "hands money to
-    another man with his right hand");
+ 5. the exact pose and action, described so the body cannot be drawn wrong. The painter breaks bodies in hard poses, so use only
+    SIMPLE, CLEAR poses seen from the SIDE or three-quarter view, the whole figure visible at medium distance: standing, walking,
+    sitting cross-legged, sitting on a tapchan, kneeling, raising hands in dua, handing something over. NEVER feet or legs pointing
+    at the camera, never a figure seen from below, never twisted or lying bodies seen from the front. Lying only in pure side view:
+    ("seen from the side, he lies flat on his back on a floor mattress, body straight from left to right, a short quilt covers him
+    from chest to knees, his bare shins and feet stick out at the right end of the quilt");
  6. the things and their STATE that carry the meaning (an empty wallet, a pile of unpaid bills, a broken pot, a full dastarkhan...);
  7. the feeling, shown by posture (head down, shoulders heavy, smiling and relaxed);
  8. camera height and angle (eye level / slightly from above / from behind the hero's shoulder), where the hero stands in the frame
