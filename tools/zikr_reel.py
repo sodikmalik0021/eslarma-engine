@@ -30,7 +30,9 @@ SETS = {  # name: ([(phrase, times)], seconds per count, title) — every reel 2
     "salavot": ([(SAL, 33)], 0.8, "Allohumma solli 'ala Muhammad"),
 }
 LAND = {"land": 0}  # "Yer jonlanadi": Astag'firulloh 33 (tools/zikr_land.py). Owner 2026-12-01: every zikr reel is 33, never 100
-ORDER = ["land", "subhanalloh", "alhamdulillah", "allohuakbar", "subhanallohi", "tahlil", "salavot"]
+# owner 2026-12-01: add the 99 names (3 reels of 33) and quizzes with a live voice into the zikr slots
+ORDER = ["land", "names1", "quiz0", "subhanalloh", "names2", "quiz1", "alhamdulillah", "names3", "quiz2", "allohuakbar", "quiz3",
+         "subhanallohi", "quiz4", "tahlil", "quiz5", "salavot", "quiz6"]
 TAGS = "#zikr #tasbeh #islom #eslatma #eslarma #duo #iymon"
 CHROME = os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chromium") or r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
@@ -295,7 +297,7 @@ def cover(set_name, still, path):
     pic = Image.open(still).convert("RGB").crop(box).resize((900, 833))
     mk = Image.new("L", pic.size, 0); ImageDraw.Draw(mk).rounded_rectangle([0, 0, pic.width - 1, pic.height - 1], radius=44, fill=255)
     im.paste(pic, (90, 1920 - 200 - pic.height), mk)
-    d.text((540, 1810), "Biz bilan birga ayting", font=fs(32), fill=(120, 140, 130), anchor="mm")
+    d.text((540, 1810), {"_quiz": "Savol-javob", "_names": "Asmaul husna"}.get(set_name, "Biz bilan birga ayting"), font=fs(32), fill=(120, 140, 130), anchor="mm")
     im.save(path, quality=92)
 
 
@@ -304,6 +306,10 @@ def build(set_name, rid, out_dir=None):
     os.makedirs(out_dir, exist_ok=True)
     if set_name in LAND:
         return build_land(LAND[set_name], rid, out_dir)
+    if set_name.startswith("names"):
+        return build_names(int(set_name[5:]), rid, out_dir)
+    if set_name.startswith("quiz"):
+        return build_quiz(int(set_name[4:]), rid, out_dir)
     work = os.path.join("/tmp" if os.name != "nt" else os.environ.get("TEMP", "."), f"zikr_{rid}")
     mp4 = os.path.join(out_dir, f"eslarma_{rid}.mp4")
     dur = render(set_name, work, mp4)
@@ -328,6 +334,32 @@ def build_land(part, rid, out_dir):
     plan = {"kind": "zikr", "set": "land", "hook": "Biz bilan birga ayting: " + title, "topic": "zikr", "duration": round(dur, 1),
             "caption": f"Biz bilan birga ayting 🤍\nAstag'firulloh — 33 marta\nAllohdan mag'firat so'rayman\n\n{ayahs}\n\n{TAGS}",
             "comment": "", "cta": "", "planned_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    return mp4, plan
+
+
+def build_names(part, rid, out_dir):
+    """the 99 names of Allah, 33 per reel (tools/zikr_names.py)"""
+    import zikr_names as NM
+    mp4, dur, work = NM.build(part, rid, out_dir)
+    a, b = 33 * (part - 1) + 1, 33 * part
+    SETS["_names"] = ([], 0, f"Allohning go'zal ismlari {a}-{b}")
+    cover("_names", os.path.join(work, "still.jpg"), os.path.join(out_dir, f"cover_{rid}_w.jpg"))
+    shutil.copy(os.path.join(out_dir, f"cover_{rid}_w.jpg"), os.path.join(out_dir, f"cover_{rid}_g.jpg"))
+    lines = "\n".join(f"{a + k}. {t} — {m}" for k, (_, t, m) in enumerate(NM.NAMES[a - 1:b]))
+    plan = {"kind": "zikr", "set": f"names{part}", "hook": f"Allohning go'zal ismlari: {a}-{b}", "topic": "zikr", "duration": round(dur, 1),
+            "caption": f"Allohning go'zal ismlari 🤍 ({a}-{b})\n\n{lines}\n\n(Imom Termiziy rivoyatidagi tartibda)\n\n{TAGS}",
+            "comment": "", "cta": "", "planned_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    return mp4, plan
+
+
+def build_quiz(n, rid, out_dir):
+    """a quiz with a live Uzbek voice (tools/quiz_reel.py)"""
+    import quiz_reel as QZ
+    mp4, plan, work = QZ.build(n, rid, out_dir)
+    SETS["_quiz"] = ([], 0, "Bilimingizni sinang")
+    cover("_quiz", os.path.join(work, "still.jpg"), os.path.join(out_dir, f"cover_{rid}_w.jpg"))
+    shutil.copy(os.path.join(out_dir, f"cover_{rid}_w.jpg"), os.path.join(out_dir, f"cover_{rid}_g.jpg"))
+    plan["kind"] = "zikr"; plan["planned_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return mp4, plan
 
 

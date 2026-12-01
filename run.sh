@@ -128,7 +128,7 @@ next() { # tell the publisher, then queue the following reel here: the beat woul
 
 zikr() { # zikr.yml: keep 3 "say the zikr with us" reels ready (fixed texts, no model)
   setup || return 1; fresh
-  sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null; pip install --quiet "opencv-python-headless<5" numpy pillow
+  sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null; pip install --quiet "opencv-python-headless<5" numpy pillow edge-tts
   ZIKR_MADE=/tmp/zm.json python3 tools/zikr_reel.py make "${1:-3}" || return 1
   [ -s /tmp/zm.json ] && [ "$(cat /tmp/zm.json)" != "[]" ] || { echo "stock of zikr reels is full"; return 0; }
   rm -rf /tmp/media; pg worktree prune
