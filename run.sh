@@ -74,6 +74,8 @@ EOF
 cycle() { # beat.yml: keep the stock full, wake the publisher
 N=$(python3 -c "import json;q=json.load(open('data/queue.json'));c=lambda s:sum(i.get('status')==s and i.get('type')!='zikr' for i in q);print(int(c('ready')+c('approved')+c('awaiting_approval')<6 and (c('downloaded')>0 or any(i.get('status')=='needs_owner' and i.get('video_asset') and not i.get('publish_started') and i.get('rounds',0)<2 for i in q))))")
 if [ "$N" = 1 ] && [ -z "$(gh run list -w produce.yml -L 6 --json status -q '.[]|select(.status!="completed").status')" ]; then gh workflow run produce.yml; fi
+Z=$(python3 -c "import json;q=json.load(open('data/queue.json'));print(int(sum(i.get('type')=='zikr' and i.get('status') in ('ready','approved') for i in q)<2))")
+if [ "$Z" = 1 ] && [ -z "$(gh run list -w zikr.yml -L 3 --json status -q '.[]|select(.status!="completed").status')" ]; then gh workflow run zikr.yml; fi  # zikr stock low
 
 W=$(python3 - <<'EOF'
 import json, sys
