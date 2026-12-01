@@ -6,7 +6,7 @@ import torch
 from diffusers import FluxPipeline, FluxTransformer2DModel, BitsAndBytesConfig as DB
 from transformers import T5EncoderModel, BitsAndBytesConfig as TB
 
-REPO = "black-forest-labs/FLUX.1-schnell"
+REPO = "unsloth/FLUX.1-schnell"  # the same Apache-2.0 weights, without the login gate
 ITEMS = json.load(open("/kaggle/working/src/" + [n for n in FILES if n.endswith(".json")][0], encoding="utf-8"))
 OUT = "/kaggle/working/out"; os.makedirs(OUT, exist_ok=True)
 W, H = 864, 1536
