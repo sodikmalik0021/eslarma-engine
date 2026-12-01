@@ -231,8 +231,9 @@ def build(rid, out_dir, part=None):
         if rain > 0.02:
             for (x, y, v) in drops:
                 yy = (y + t * v * 60) % (2 * H) - 200
-                if 640 < yy < H:
-                    cv2.line(fr, (int(x - yy * 0.08) % W, int(yy)), (int(x - yy * 0.08 - 6) % W, int(yy + 34)), (235, 230, 225), 2, cv2.LINE_AA)
+                xx = (x - yy * 0.08) % W
+                if 640 < yy < H and 10 < xx < W - 10:  # never wrap a drop across the frame
+                    cv2.line(fr, (int(xx), int(yy)), (int(xx - 6), int(yy + 34)), (235, 230, 225), 2, cv2.LINE_AA)
             fr = fr * (1 - 0.0) if rain < 0 else fr
         vw.write(np.clip(fr, 0, 255).astype(np.uint8))
         if f == int((dur - 1.0) * FPS):

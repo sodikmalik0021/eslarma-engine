@@ -291,7 +291,8 @@ def cover(set_name, still, path):
             d.text((x, y), words[i], font=f, fill=acc if i in key else ink)
             x += f.getlength(words[i] + " ")
         y += int(size * 1.1)
-    pic = Image.open(still).convert("RGB").crop((10, 330, 1070, 1311)).resize((900, 833))
+    box = (10, 330, 1070, 1311) if set_name != "_land" else (10, 820, 1070, 1801)  # land: the village itself, not the counter
+    pic = Image.open(still).convert("RGB").crop(box).resize((900, 833))
     mk = Image.new("L", pic.size, 0); ImageDraw.Draw(mk).rounded_rectangle([0, 0, pic.width - 1, pic.height - 1], radius=44, fill=255)
     im.paste(pic, (90, 1920 - 200 - pic.height), mk)
     d.text((540, 1810), "Biz bilan birga ayting", font=fs(32), fill=(120, 140, 130), anchor="mm")
