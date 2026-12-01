@@ -984,7 +984,25 @@ def paint(plan, shots, rid):
         vis = list(dict.fromkeys([s["visual"] for s in shots if s.get("visual")] + ([plan["cover_visual"]] if plan.get("cover_visual") else [])))
         import flux_art
         seed = int(hashlib.md5(rid.encode()).hexdigest()[:6], 16)
-        got = flux_art.generate([{"name": f"p{k:02d}", "prompt": v, "seed": seed + k} for k, v in enumerate(vis)], f"/tmp/art_{rid}")
+        import shutil
+        items = [{"name": f"p{k:02d}", "prompt": v, "seed": seed + k} for k, v in enumerate(vis)]
+        out, got = f"/tmp/art_{rid}", {}
+        os.makedirs(out, exist_ok=True)
+        if os.path.exists(os.path.expanduser("~/.kaggle/kaggle.json")):  # the free Kaggle GPU paints them all (no daily picture limit)
+            pj = f"/tmp/flux_{rid}.json"
+            json.dump([dict(it, prompt=f"{flux_art.STYLE} {it['prompt'].strip()}{flux_art.TAIL}") for it in items], open(pj, "w"))
+            try:
+                subprocess.run(["bash", "kaggle/run.sh", "flux_gpu.py", pj], cwd=ROOT, timeout=150 * 60, env=dict(os.environ, KSLUG=rid))
+                for it in items:
+                    f = os.path.join("/tmp/kout/out", it["name"] + ".jpg")
+                    if os.path.exists(f):
+                        shutil.copy(f, os.path.join(out, it["name"] + ".jpg")); got[it["name"]] = os.path.join(out, it["name"] + ".jpg")
+                print(f"kaggle flux: {len(got)} of {len(items)}", flush=True)
+            except Exception as e:
+                print("kaggle flux failed:", str(e)[:200], flush=True)
+        rest = [it for it in items if it["name"] not in got]
+        if rest:  # what Kaggle did not paint: the Hugging Face painter
+            got.update(flux_art.generate(rest, out))
         art = {v: got[f"p{k:02d}"] for k, v in enumerate(vis) if f"p{k:02d}" in got}
         if len(art) < 0.9 * len(vis):  # a half-painted reel is never published
             plan.setdefault("quality_flags", []).append(f"fallback-like: only {len(art)} of {len(vis)} pictures painted")

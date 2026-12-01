@@ -7,7 +7,7 @@ HF_TOKEN (optional, a free Hugging Face account) gives a bigger daily limit than
 import json, os, sys, time, urllib.request
 
 STYLE = ("Hand-painted storybook illustration, soft watercolor and gouache on textured paper, warm muted earthy palette, "
-         "thin brown ink outlines, gentle natural light, detailed and calm, vertical composition.")
+         "thin brown ink outlines, gentle natural light, detailed and calm, vertical composition. Uzbek men wear a small square black-and-white embroidered doppi skullcap, never a baseball cap.")
 TAIL = " Correct human anatomy and natural proportions, every limb attached naturally, five fingers on each hand, the same hero face in every picture. No text, no letters, no words, no signature, no watermark, no logo."
 SPACES = ["https://black-forest-labs-flux-1-schnell.hf.space"]
 W, H = 864, 1536
@@ -39,7 +39,9 @@ def one(prompt, seed, path):
             raw = _req(url, timeout=120).read()
             from PIL import Image
             import io
-            Image.open(io.BytesIO(raw)).convert("RGB").save(path, quality=94)
+            im = Image.open(io.BytesIO(raw)).convert("RGB")
+            w, h = im.size  # FLUX sometimes signs a corner: cut a thin border away
+            im.crop((int(w * .04), int(h * .03), int(w * .96), int(h * .96))).resize((w, h)).save(path, quality=94)
             return path
         except Exception as e:
             last = e

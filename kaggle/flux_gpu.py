@@ -21,7 +21,7 @@ def load(d):
                                         quantization_config=TB(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=DT), device_map={"": d})
     p = FluxPipeline.from_pretrained(REPO, transformer=tr, text_encoder_2=te, torch_dtype=DT)
     p.to(f"cuda:{d}")
-    p.vae.enable_tiling(); p.set_progress_bar_config(disable=True)
+    p.vae.enable_tiling(); p.vae.enable_slicing(); p.set_progress_bar_config(disable=True)
     return p
 
 
@@ -40,10 +40,14 @@ def work(g):
             ex = im.getextrema()
             if all(hi < 8 for _, hi in ex):  # an all-black picture = fp16 overflow: never deliver it
                 print(f"black {it['name']}", flush=True); continue
+            w, h = im.size  # FLUX sometimes signs a corner: cut a thin border away
+            im = im.crop((int(w * .04), int(h * .03), int(w * .96), int(h * .96))).resize((w, h))
             im.save(f"{OUT}/{it['name']}.jpg", quality=94)
             print(f"ok {it['name']} {time.time() - t:.0f}s", flush=True)
         except Exception as e:
             print(f"fail {it['name']}: {str(e)[:200]}", flush=True)
+        finally:
+            import gc; gc.collect(); torch.cuda.empty_cache()
 
 
 th = [threading.Thread(target=work, args=(g,)) for g in range(n_gpu)]
