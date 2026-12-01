@@ -341,13 +341,13 @@ def make(n_keep=3):
     for j in range(max(0, n_keep - ready)):
         num = len(zk) + len(made) + 1
         rid = f"z{num:03d}"
-        done = sum(i.get("set") in ORDER for i in zk) + len(made)  # the short rotation (2026-12-01) starts with land1
+        done = sum(bool(i.get("short")) for i in zk) + len(made)  # the short rotation (2026-12-01) starts with land1
         set_name = ORDER[done % len(ORDER)]
         mp4, plan = build(set_name, rid)
         json.dump(plan, open(os.path.join(ROOT, "data/plans", f"{rid}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         os.makedirs(os.path.join(ROOT, "data/qa"), exist_ok=True)
         json.dump({"pass": True, "kind": "zikr", "note": "fixed checked text, drawn by the program"}, open(os.path.join(ROOT, "data/qa", f"{rid}.json"), "w"))
-        made.append({"type": "zikr", "video_asset": f"src_{rid}.mp4", "status": "ready", "set": set_name,
+        made.append({"type": "zikr", "short": True, "video_asset": f"src_{rid}.mp4", "status": "ready", "set": set_name,
                      "ready_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "hook": plan["hook"]})
         print("zikr reel", rid, set_name, round(plan["duration"]), "s", flush=True)
     json.dump(made, open(os.environ.get("ZIKR_MADE", "/tmp/zikr_made.json"), "w"), ensure_ascii=False)
