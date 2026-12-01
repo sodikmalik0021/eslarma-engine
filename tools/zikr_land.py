@@ -1,4 +1,4 @@
-"""Zikr reel "Yer jonlanadi": Astag'firulloh 100 times, and with every count a dry Uzbek village comes back to life —
+"""Zikr reel "Yer jonlanadi": Astag'firulloh 33 times, and with every count a dry Uzbek village comes back to life —
 rain (Nuh 11), gardens (Nuh 12), rivers (Nuh 12), forgiveness. Owner's idea 2026-12-01. Texts: Quran (quran-simple) and the
 Uzbek translation of Muhammad Sodiq Muhammad Yusuf (uz.sodik, written in Latin here); nothing is invented.
 
@@ -8,15 +8,15 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-W, H, FPS, PACE, TOTAL = 1080, 1920, 30, 0.85, 100
+W, H, FPS, PACE, TOTAL = 1080, 1920, 30, 0.75, 33  # owner 2026-12-01: one zikr reel = 33, never 100
 
 AYAH = {
     10: ("فَقُلْتُ اسْتَغْفِرُوا رَبَّكُمْ إِنَّهُ كَانَ غَفَّارًا", "«Robbingizga istig'for ayting, albatta U gunohlarni ko'plab mag'firat qiluvchidir»", "Nuh surasi, 10-oyat"),
     11: ("يُرْسِلِ السَّمَاءَ عَلَيْكُمْ مِدْرَارًا", "«U Zot osmondan ustingizga ketma-ket (baraka yomg'irini) yuboradir»", "Nuh surasi, 11-oyat"),
     12: ("وَيَجْعَلْ لَكُمْ جَنَّاتٍ وَيَجْعَلْ لَكُمْ أَنْهَارًا", "«...va sizlarga bog'u rog'lar hamda anhorlarni beradir»", "Nuh surasi, 12-oyat"),
 }
-CARDS = [(1, 8, 10), (18, 30, 11), (42, 56, 12), (68, 76, 12)]   # counts during which an ayah card is shown
-STEPS = [(25, "Yomg'ir"), (50, "Bog'lar"), (75, "Anhorlar"), (100, "Mag'firat")]
+CARDS = [(2, 8, 10), (10, 17, 11), (19, 27, 12)]   # counts during which an ayah card is shown
+STEPS = [(8, "Yomg'ir"), (16, "Bog'lar"), (25, "Anhorlar"), (33, "Mag'firat")]
 
 
 def mix(a, b, t):
@@ -144,18 +144,17 @@ PART = None  # 1..4: the reel is cut into 4 short parts of 25 counts (owner: nob
 def ui(n):
     p = n / TOTAL
     card = next((c for a, b, c in CARDS if a <= n <= b), None)
-    bar = "".join(f'<div class="ms" style="left:{880 * v / 100 - 60}px"><i class="{"on" if n >= v else ""}"></i><span>{t}</span></div>' for v, t in STEPS)
+    bar = "".join(f'<div class="ms" style="left:{880 * v / TOTAL - 60}px"><i class="{"on" if n >= v else ""}"></i><span>{t}</span></div>' for v, t in STEPS)
     c = ""
     if card:
         ar, uz, ref = AYAH[card]
         c = f'<div class="card"><div class="car">{ar}</div><div class="cuz">{uz}</div><div class="cref">{ref}</div></div>'
     end = ""
     if n == TOTAL:
-        end = ('<div class="end"><b>100 marta.</b><div>Payg\'ambarimiz <span style="font-family:Amiri">ﷺ</span> kuniga yuz marta Allohga tavba qilar edilar.</div>'
-               '<small>Imom Muslim rivoyati</small></div>')
+        end = f'<div class="end"><b>{TOTAL} marta.</b><div>{AYAH[10][1]}</div><small>{AYAH[10][2]}</small></div>'
     return (f'<div class="k">BIZ BILAN BIRGA AYTING</div><div class="ar">أَسْتَغْفِرُ اللهَ</div><div class="tr">Astag\'firulloh · Allohdan mag\'firat so\'rayman</div>'
-            f'<div class="cnt"><b>{n}</b><span>/ 100</span></div><div class="bar"><div class="fill" style="width:{880 * p:.0f}px"></div>{bar}</div>{c}{end}'
-            + (f'<div class="part">{PART}-qism · 4</div>' if PART else '') + '<img class="logo" src="logo_arch.png">')
+            f'<div class="cnt"><b>{n}</b><span>/ {TOTAL}</span></div><div class="bar"><div class="fill" style="width:{880 * p:.0f}px"></div>{bar}</div>{c}{end}'
+            + '<img class="logo" src="logo_arch.png">')
 
 
 CSS = """<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Manrope:wght@500;600;700&display=block" rel="stylesheet"><style>
@@ -199,7 +198,7 @@ def build(rid, out_dir, part=None):
     import zikr_reel as Z
     global PART
     PART = part
-    n0, n1 = (25 * (part - 1), 25 * part) if part else (0, TOTAL)
+    n0, n1 = 0, TOTAL
     work = os.path.join("/tmp" if os.name != "nt" else os.environ.get("TEMP", "."), f"land_{rid}")
     render_states(work, n0, n1)
     times = [1.2 + PACE * k for k in range(n1 - n0)]
@@ -239,7 +238,7 @@ def build(rid, out_dir, part=None):
         if f == int((dur - 1.0) * FPS):
             cv2.imwrite(os.path.join(work, "still.jpg"), np.clip(fr, 0, 255).astype(np.uint8))
     vw.release()
-    ev = [{"t": x, "wave": (n0 + k + 1) in (25, 50, 75, 100)} for k, x in enumerate(times)]
+    ev = [{"t": x, "wave": (n0 + k + 1) in [v for v, _ in STEPS]} for k, x in enumerate(times)]
     wav = os.path.join(work, "a.wav")
     Z.sound(ev, dur, wav)
     os.makedirs(out_dir, exist_ok=True)

@@ -27,10 +27,10 @@ SETS = {  # name: ([(phrase, times)], seconds per count, title) — every reel 2
     "allohuakbar": ([(AKB, 33)], 0.8, "Allohu akbar 33 marta"),
     "subhanallohi": ([(SBH, 33)], 0.8, "Subhanallohi va bihamdihi"),
     "tahlil": ([(TAH, 33)], 0.8, "La ilaha illalloh"),
-    "salavot": ([(SAL, 10)], 2.0, "Allohumma solli 'ala Muhammad"),
+    "salavot": ([(SAL, 33)], 0.8, "Allohumma solli 'ala Muhammad"),
 }
-LAND = {f"land{k}": k for k in (1, 2, 3, 4)}  # "Yer jonlanadi": Astag'firulloh 100 in 4 parts of 25 (tools/zikr_land.py)
-ORDER = ["land1", "land2", "land3", "land4", "subhanalloh", "alhamdulillah", "allohuakbar", "subhanallohi", "tahlil", "salavot"]
+LAND = {"land": 0}  # "Yer jonlanadi": Astag'firulloh 33 (tools/zikr_land.py). Owner 2026-12-01: every zikr reel is 33, never 100
+ORDER = ["land", "subhanalloh", "alhamdulillah", "allohuakbar", "subhanallohi", "tahlil", "salavot"]
 TAGS = "#zikr #tasbeh #islom #eslatma #eslarma #duo #iymon"
 CHROME = os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chromium") or r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
@@ -319,16 +319,14 @@ def build(set_name, rid, out_dir=None):
 
 def build_land(part, rid, out_dir):
     import zikr_land as L
-    mp4, dur, work = L.build(rid, out_dir, part)
-    title = f"Yer jonlanadi · {part}-qism"
+    mp4, dur, work = L.build(rid, out_dir)
+    title = "Yer jonlanadi"
     SETS["_land"] = ([], 0, title)
     cover("_land", os.path.join(work, "still.jpg"), os.path.join(out_dir, f"cover_{rid}_w.jpg"))
     shutil.copy(os.path.join(out_dir, f"cover_{rid}_w.jpg"), os.path.join(out_dir, f"cover_{rid}_g.jpg"))
-    a, b = 25 * (part - 1) + 1, 25 * part
-    ar, uz, ref = L.AYAH[{1: 10, 2: 11, 3: 12, 4: 12}[part]]
-    nxt = f"\n\n{part + 1}-qism — keyingi rolikda." if part < 4 else "\n\nPayg'ambarimiz ﷺ kuniga yuz marta Allohga tavba qilar edilar (Imom Muslim rivoyati)."
-    plan = {"kind": "zikr", "set": f"land{part}", "hook": "Biz bilan birga ayting: " + title, "topic": "zikr", "duration": round(dur, 1),
-            "caption": f"Biz bilan birga ayting 🤍\nAstag'firulloh — {a}–{b} (100 dan)\nAllohdan mag'firat so'rayman\n\n{ar}\n{uz}\n— {ref}{nxt}\n\n{TAGS}",
+    ayahs = "\n\n".join(f"{ar}\n{uz}\n— {ref}" for ar, uz, ref in (L.AYAH[k] for k in (10, 11, 12)))
+    plan = {"kind": "zikr", "set": "land", "hook": "Biz bilan birga ayting: " + title, "topic": "zikr", "duration": round(dur, 1),
+            "caption": f"Biz bilan birga ayting 🤍\nAstag'firulloh — 33 marta\nAllohdan mag'firat so'rayman\n\n{ayahs}\n\n{TAGS}",
             "comment": "", "cta": "", "planned_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     return mp4, plan
 
@@ -342,8 +340,9 @@ def make(n_keep=3):
     for j in range(max(0, n_keep - ready)):
         num = len(zk) + len(made) + 1
         rid = f"z{num:03d}"
-        done = sum(bool(i.get("short")) for i in zk) + len(made)  # the short rotation (2026-12-01) starts with land1
-        set_name = ORDER[done % len(ORDER)]
+        last = ([i.get("set") for i in zk if i.get("short") and i.get("status") != "replaced"] + [m["set"] for m in made] or [None])[-1]
+        last = "land" if str(last).startswith("land") else last  # the old 4-part land counts as land
+        set_name = ORDER[(ORDER.index(last) + 1) % len(ORDER)] if last in ORDER else ORDER[0]
         mp4, plan = build(set_name, rid)
         json.dump(plan, open(os.path.join(ROOT, "data/plans", f"{rid}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         os.makedirs(os.path.join(ROOT, "data/qa"), exist_ok=True)
