@@ -111,7 +111,7 @@ def build(n, rid, out_dir):
         if since < 0.25 and prev is not None:
             a = Z.smooth(since / 0.25); fr = imgs[old] * (1 - a) + fr * a
         vw.write(np.clip(fr, 0, 255).astype(np.uint8))
-        if s == "r" and abs(t - (t_rev + 1.0)) < 0.5 / FPS:
+        if s == f"t{THINK - 1}" and abs(t - (t_think + 1.5)) < 0.5 / FPS:  # the cover never shows the answer
             cv2.imwrite(os.path.join(work, "still.jpg"), np.clip(fr, 0, 255).astype(np.uint8))
         prev = s; since += 1 / FPS
     vw.release()

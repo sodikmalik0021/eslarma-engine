@@ -271,8 +271,9 @@ def cover(set_name, still, path):
     im.paste(logo, (90, 120), mk)
     d.text((172, 152), "eslarma", font=fb(30), fill=acc, anchor="lm")
     d.line([(320, 152), (990, 152)], fill=soft, width=2)
-    words = ("Biz bilan birga ayting: " + title).split()
-    key = set(range(4, len(words)))  # the zikr itself is the green part
+    pre = 0 if set_name in ("_quiz", "_names") else 4  # quiz / names: no "say it with us" line, all green
+    words = (("Biz bilan birga ayting: " if pre else "") + title).split()
+    key = set(range(pre, len(words)))  # the zikr itself is the green part
     size = 96
     while True:
         lines, cur, wsum = [], [], 0
