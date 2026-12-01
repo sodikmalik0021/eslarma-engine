@@ -1,0 +1,16 @@
+name: kflux
+# test: FLUX.1-schnell on the free Kaggle GPU with a few prompts; pictures come back as an artifact
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - env: { KAGGLE_JSON: "${{ secrets.KAGGLE_JSON }}" }
+        run: mkdir -p ~/.kaggle && printf "%s" "$KAGGLE_JSON" > ~/.kaggle/kaggle.json && chmod 600 ~/.kaggle/kaggle.json && pip install -q kaggle
+      - run: KSLUG=test bash kaggle/run.sh flux_gpu.py kaggle/flux_test.json; ls /tmp/kout /tmp/kout/out || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: kflux, path: /tmp/kout, retention-days: 3 }
