@@ -216,7 +216,8 @@ Abdulloh domla. Read the speech (whisper transcript, may contain errors and dial
  "metaphor": ONE simple visual world that carries the whole reel (e.g. "a garden where a small sapling grows" = patience),
  "hook": max 6 words, Uzbek Latin, a question or surprising claim from the strongest idea,
  "caption": hook line + 2 short summary lines of what the speaker said + "\\n\\n🎙 @abdulloh.domla" + 5-8 hashtags incl #islom #eslatma #abdullohdomla #eslarma.
-   NO questions to the audience, NO "subscribe", "write in the comments", "send to a friend", no 👇 — calm and dignified,
+   then one short question to the viewer ending with 👇 and the line "📌 Buni kerakli odamga yuboring." (owner 2026-12-03:
+   every reel with 1500-4200 views had both; reach fell after they were removed). Never "subscribe" or "like".
  "comment": one short sincere Uzbek dua on the topic, max 200 chars, no requests to the viewers}
 All text in correct Uzbek LATIN (o', g', sh, ch). Never invent facts the speaker did not say."""
 
@@ -478,6 +479,8 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
     cov = next((full[k]["visual"] for k in heads if full[k]["visual"] and all(w in full[k]["says"].lower() for w in hw)), None)
     plan["cover_visual"] = cov or next((full[k]["visual"] for k in heads if full[k]["visual"]), None)
     print(f"painter: {len(got)} of {len(heads)} pictures described; hero = {hero}")
+    if heads and len(got) < 0.85 * len(heads):  # owner 2026-12-03: a reel of flat icons instead of paintings is never published
+        plan.setdefault("quality_flags", []).append(f"fallback-like: painter described only {len(got)} of {len(heads)} pictures")
 
 
 DIRECTOR_RULES = """You are the director of eslarma.uz reels and you work exactly like the human director who made the best reel
@@ -609,10 +612,16 @@ DUA = "Alloh barchamizga eshitganimizga amal qilishni nasib etsin."
 BEG = ("yuboring", "izoh", "obuna", "👇", "fikringiz", "nima deysiz", "ta'sir qildi", "davomini", "yozing", "layk", "saqlab qo'ying")
 
 
+SHARE = "📌 Buni kerakli odamga yuboring."
+
+
 def calm_texts(plan):
-    """caption without begging lines; the comment is a dua on the reel's topic"""
-    keep = [l for l in str(plan.get("caption") or "").split("\n") if not any(b in l.lower() for b in BEG)]
+    """caption with a question and a share line (owner 2026-12-03, reverses the 2026-11-28 no-begging rule: reach fell 10x after it);
+    the comment is a dua on the reel's topic"""
+    keep = [l for l in str(plan.get("caption") or "").split("\n") if not any(b in l.lower() for b in ("obuna", "layk"))]
     cap = "\n".join(keep)
+    if "yuboring" not in cap.lower():
+        cap = cap.replace("🎙 @abdulloh.domla", SHARE + "\n\n🎙 @abdulloh.domla", 1) if "🎙 @abdulloh.domla" in cap else cap.rstrip() + "\n\n" + SHARE
     while "\n\n\n" in cap:
         cap = cap.replace("\n\n\n", "\n\n")
     if "@abdulloh.domla" not in cap:
@@ -1007,6 +1016,11 @@ def paint(plan, shots, rid):
         if rest:  # what Kaggle did not paint: the Hugging Face painter
             got.update(flux_art.generate(rest, out))
         art = {v: got[f"p{k:02d}"] for k, v in enumerate(vis) if f"p{k:02d}" in got}
+        heads = [s for s in shots if not s.get("continues")]
+        bare = [s for s in heads if not s.get("visual") or s["visual"] not in art]
+        if heads and len(bare) > 0.15 * len(heads):  # shots without a painting fall back to flat icons: stop the reel
+            plan.setdefault("quality_flags", []).append(f"fallback-like: {len(bare)} of {len(heads)} shots have no painting")
+            json.dump(plan, open(paths(f"src_{rid}.mp4")[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         if len(art) < 0.9 * len(vis):  # a half-painted reel is never published
             plan.setdefault("quality_flags", []).append(f"fallback-like: only {len(art)} of {len(vis)} pictures painted")
             json.dump(plan, open(paths(f"src_{rid}.mp4")[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
