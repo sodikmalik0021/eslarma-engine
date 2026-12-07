@@ -7,7 +7,7 @@ Called every hour by tools/doctor.py (workflow doctor.yml) and after the analyst
 
   python3 tools/agents.py            -> strategist + reporter + data/agents.json
 """
-import json, os, re, statistics, subprocess, sys
+import glob, json, os, re, statistics, subprocess, sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -205,12 +205,67 @@ def act(cmd, **kw):  # DRY=1: a test run that changes nothing
 
 # ---------- the director: the 11th agent, checks everybody every hour and gives orders ----------
 # Owner's rule (2026-12-07): he acts by himself on everything that does not touch Instagram; deleting published
+# the owner's own tasks, written on the director's computer in the office (site → data/tasks/*.json)
+TASK_ROUTE = [(r"зикр|zikr|тасбе|салават", "zikr", "zikr.yml"), (r"просмотр|статист|цифр|аналит|подписчик", "analyst", "analyst.yml"),
+              (r"подпис|хэштег|хештег|обложк|текст", "captions", None), (r"картин|рису|стиль|фон|цвет", "painter", None),
+              (r"провер|качеств|брак|ошибк в ролик", "qa", None), (r"отчёт|отчет", "reporter", None),
+              (r"почин|слома|не работа|ошибк|сбой", "doctor", "doctor-none"), (r"план|стратег|тем[аыу]|больше|меньше", "strategist", None),
+              (r"лекци|ролик|видео|домла|сделай|сними|монтаж", "lectures", "produce.yml")]
+OWNER_ONLY = r"удал|опубликуй|выложи|время выхода|расписани|перенеси|перенести"
+NAMES = {"lectures": "Режиссёр лекций", "zikr": "Мастер зикров", "painter": "Художник", "qa": "Контролёр качества", "captions": "Автор подписей",
+         "publisher": "Публикатор", "analyst": "Аналитик просмотров", "strategist": "Стратег", "doctor": "Техпомощник", "reporter": "Отчётчик", "owner": "вы"}
+
+
+def task_route(text):
+    t = text.lower()
+    if re.search(OWNER_ONLY, t):
+        return "owner", None
+    for rx, aid, wf in TASK_ROUTE:
+        if re.search(rx, t):
+            return aid, (wf if wf and wf.endswith(".yml") else None)
+    return "strategist", None
+
+
+def owner_tasks(D):
+    T = D.setdefault("tasks", [])
+    for f in sorted(glob.glob("data/tasks/*.json")):
+        try:
+            t = json.load(open(f, encoding="utf-8"))
+        except Exception:
+            t = None
+        if not os.environ.get("DRY"):
+            os.remove(f)
+        text = str((t or {}).get("text", "")).strip()[:400]
+        if not text:
+            continue
+        aid, wf = task_route(text)
+        rec = {"at": (t or {}).get("at") or NOW.isoformat(timespec="seconds"), "text": text, "to": aid, "to_name": NAMES.get(aid, aid), "wf": wf,
+               "status": "owner" if aid == "owner" else ("doing" if wf else "noted"), "since": NOW.isoformat(timespec="seconds")}
+        if wf:
+            act(["gh", "workflow", "run", wf], capture_output=True)
+        T.append(rec)
+    for t in T:  # follow the shifts started for the owner's tasks
+        if t.get("status") == "doing" and t.get("wf"):
+            since = ts(t.get("since")) - timedelta(minutes=3)
+            mine = sorted([r for r in runs(t["wf"], 8) if ts(r.get("createdAt")) and ts(r["createdAt"]) >= since], key=lambda r: r["createdAt"])
+            if mine and mine[0].get("status") == "completed":
+                t["status"] = "done" if mine[0].get("conclusion") == "success" else "failed"
+    D["tasks"] = T[-20:]
+    return D["tasks"]
+
+
 # reels or changing publish times only with the owner's OK (those orders go to the owner).
 def director(q, st, A, fixed):
     D = j("data/director.json", {"orders": [], "last": {}})
     orders, last = D.setdefault("orders", []), D.setdefault("last", {})
+    tasks = owner_tasks(D)
     by = {a["id"]: a for a in A}
     new = []
+    TS_RU = {"doing": "делается", "done": "готово", "noted": "принято", "failed": "с ошибкой", "owner": "ждёт вашего «да»"}
+    for t in tasks[-6:]:  # the worker's monitor shows the owner's task too
+        w = by.get(t["to"])
+        if w:
+            w["log"] = ([{"at": t["at"], "text": f"Ваше задание: {t['text']} — {TS_RU.get(t['status'], t['status'])}"}] + (w.get("log") or []))[:8]
 
     def order(to, text, status, key=None, every=6):
         k = key or (to + text)
@@ -257,6 +312,7 @@ def director(q, st, A, fixed):
            (f"Нужно ваше решение: {owner[-1]['text']}" if owner else ("Проблемы: " + ", ".join(a["name"] for a in bad) + "." if bad else "Все работают."))
     return {"id": "director", "name": "Директор", "role": "Каждый час проверяет всех сотрудников, отдаёт приказы и следит за их выполнением",
             "state": "warn" if owner else "work" if new else "ok", "line": line, "at": D["at"],
+            "tasks": tasks[-10:][::-1],
             "orders": D["orders"][-12:][::-1], "today": sum(ts(o["at"]).astimezone(TZ).date() == NOW.astimezone(TZ).date() for o in D["orders"]),
             "log": [{"at": o["at"], "text": ("Вам: " if o["to"] == "owner" else "") + o["text"]} for o in D["orders"][-8:][::-1]]}
 
