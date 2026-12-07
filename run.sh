@@ -22,6 +22,9 @@ setup() {
   [ -d $P/data ] || { echo "private data not checked out"; exit 1; }
   ln -sfn $P/data data; ln -sfn $P/growth growth; mkdir -p data/logs out
   pg config user.name "eslarma-bot"; pg config user.email "eslarma-bot@users.noreply.github.com"
+  # jobs change data/*.json at the same time: merge them by meaning instead of stopping on a conflict (lost reels, 2026-12-07)
+  mkdir -p $P/.git/info; grep -qs "merge=jsondata" $P/.git/info/attributes || echo "data/*.json merge=jsondata" >> $P/.git/info/attributes
+  pg config merge.jsondata.name "eslarma json"; pg config merge.jsondata.driver "python3 $PWD/tools/merge_json.py %O %A %B"
   C=$(python3 -c "import json;print(json.load(open('data/state.json')).get('owner_chat_id') or '')"); [ -n "$C" ] && echo "::add-mask::$C"
   return 0
 }
