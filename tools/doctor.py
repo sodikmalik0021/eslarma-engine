@@ -28,10 +28,10 @@ def ts(s):
 def main():
     q = json.load(open("data/queue.json", encoding="utf-8"))
     problems, fixed = [], []
-    # 1. are reels coming out? (6 a day; the longest normal gap is the night 21:00 -> 06:30 = 9.5 h)
+    # 1. are reels coming out?
     pub = [ts(i.get("published_at")) for i in q if i.get("published_at")]
     last = max([p for p in pub if p], default=None)
-    if not last or NOW - last > timedelta(hours=11):
+    if not last or NOW - last > timedelta(hours=14):  # 3 a day: the longest normal gap is the night 20:00 -> 09:00 = 13 h
         h = int((NOW - last).total_seconds() // 3600) if last else 0
         problems.append(f"Ролики не выходят уже {h} ч (последний: {last:%d.%m %H:%M} UTC)." if last else "Нет ни одного опубликованного ролика.")
     # 2. can it publish at all?
@@ -91,6 +91,6 @@ if __name__ == "__main__":
     try:  # the office: every agent's state for the site (tools/agents.py)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import agents
-        agents.main()
+        agents.main(f)
     except Exception as e:
         print("office update failed:", e)

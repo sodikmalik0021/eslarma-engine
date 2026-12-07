@@ -7,8 +7,13 @@ Called every hour by tools/doctor.py (workflow doctor.yml) and after the analyst
 
   python3 tools/agents.py            -> strategist + reporter + data/agents.json
 """
-import json, os, statistics, subprocess
+import json, os, re, statistics, subprocess, sys
 from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import slots as SL
+
+TZ = SL.TZ
 
 NOW = datetime.now(timezone.utc)
 
@@ -36,11 +41,15 @@ def ago(t):
 
 
 def runs(wf, n=8):
-    r = subprocess.run(["gh", "run", "list", "-w", wf, "-L", str(n), "--json", "status,conclusion,createdAt"], capture_output=True, text=True)
+    r = subprocess.run(["gh", "run", "list", "-w", wf, "-L", str(n), "--json", "status,conclusion,createdAt,databaseId"], capture_output=True, text=True)
     try:
         return json.loads(r.stdout or "[]")
     except Exception:
         return []
+
+
+def slots_today(st):
+    return sorted(set((st.get("slots") or SL.DEFAULT) + SL.zikr_slots(st)))
 
 
 def kind(i):
@@ -95,7 +104,7 @@ def reporter(q):
     rep = {"at": NOW.isoformat(timespec="seconds"), "published": len(week),
            "by_kind": {KIND_RU[k]: sum(kind(i) == k for i in week) for k in KIND_RU if any(kind(i) == k for i in week)},
            "top": [{"title": t, "views": v} for v, t in seen[:3]],
-           "text": f"За неделю вышло {len(week)} роликов из 42 запланированных." + (f" Лучший: «{seen[0][1]}» — {seen[0][0]} просмотров." if seen and seen[0][0] else "")}
+           "text": f"За неделю вышло {len(week)} роликов из {7 * len(slots_today(j('data/state.json', {})))} запланированных." + (f" Лучший: «{seen[0][1]}» — {seen[0][0]} просмотров." if seen and seen[0][0] else "")}
     json.dump(rep, open("data/report.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return rep
 
@@ -133,9 +142,13 @@ def office(q, st, plan, rep):
     pub = [ts(i.get("published_at")) for i in q if i.get("published_at")]
     lastpub = max([p for p in pub if p] + [None], key=lambda x: x or datetime.min.replace(tzinfo=timezone.utc))
     key = bool(os.environ.get("COMPOSIO_API_KEY"))
-    add("publisher", "Публикатор", "Выпускает 6 роликов в день: 06:30, 09:00, 12:00, 15:00, 18:00, 21:00",
-        "err" if not key else ("ok" if lastpub and NOW - lastpub < timedelta(hours=11) else "warn"),
-        ("Не может публиковать: нет ключа Instagram (COMPOSIO_API_KEY). " if not key else "") + f"Последний ролик вышел {ago(lastpub)}.", lastpub)
+    sl = slots_today(st)
+    stuck = [i for i in q if i.get("status") == "approved" and ts(i.get("publish_started")) and NOW - ts(i["publish_started"]) > timedelta(minutes=50)]
+    add("publisher", "Публикатор", f"Выпускает {len(sl)} ролика в день: " + ", ".join(sl),
+        "err" if not key or stuck else ("ok" if lastpub and NOW - lastpub < timedelta(hours=13) else "warn"),
+        ("Не может публиковать: нет ключа Instagram (COMPOSIO_API_KEY). " if not key else
+         f"Instagram не принимает ролик {stuck[0].get('video_asset', '')[4:-4]}: у ключа Composio нет права публикации (нужен «Полный доступ»). " if stuck else "")
+        + f"Последний ролик вышел {ago(lastpub)}.", lastpub)
     an = j("data/analyst.json", {})
     add("analyst", "Аналитик просмотров", "Каждый день собирает просмотры, лайки и сохранения всех роликов",
         "err" if not key else ("ok" if an.get("ok") else "warn"),
@@ -147,20 +160,117 @@ def office(q, st, plan, rep):
         "warn" if dr.get("sig") else "ok", ("Нашёл неполадку: " + dr["sig"].split("|")[0]) if dr.get("sig") else "Всё работает.", NOW)
     add("reporter", "Отчётчик", "Раз в неделю пишет короткий отчёт: что вышло и что лучше смотрят",
         "ok" if rep.get("at") else "wait", rep.get("text") or "Первый отчёт будет в понедельник.", ts(rep.get("at")))
-    out = {"updated": NOW.isoformat(timespec="seconds"), "agents": A,
-           "today": {"published": sum(bool(p and p.date() == NOW.date()) for p in pub), "plan": 6}}
-    json.dump(out, open("data/agents.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    work_logs(A, q, prod)
+    out = {"updated": NOW.isoformat(timespec="seconds"), "agents": A, "slots": sl,
+           "today": {"published": sum(bool(p and p.astimezone(TZ).date() == NOW.astimezone(TZ).date()) for p in pub), "plan": len(sl)}}
     return out
 
 
-def main():
+# ---------- the monitor of every agent: what he did lately (shown when the owner taps him in the office) ----------
+WF = {"lectures": "produce.yml", "zikr": "zikr.yml", "publisher": "beat.yml", "analyst": "analyst.yml", "doctor": "doctor.yml"}
+RES = {"success": "успешно", "failure": "с ошибкой", "cancelled": "отменено", "": "идёт сейчас", None: "идёт сейчас"}
+
+
+def work_logs(A, q, prod):
+    def short(i):
+        return (i.get("hook") or i.get("set") or (i.get("video_asset") or "")[4:-4] or "ролик")[:60]
+    ev = {a["id"]: [] for a in A}
+    for i in q:
+        z = i.get("type") == "zikr"
+        if ts(i.get("ready_at")):
+            ev["zikr" if z else "lectures"].append((ts(i["ready_at"]), f"Сделал: {short(i)}"))
+            ev["captions"].append((ts(i["ready_at"]), f"Подпись и обложка: {short(i)}"))
+            ev["qa"].append((ts(i["ready_at"]), f"Проверил и пропустил: {short(i)}"))
+        if ts(i.get("published_at")):
+            ev["publisher"].append((ts(i["published_at"]), f"Опубликовал: {short(i)}"))
+    for aid, wf in WF.items():
+        for r in (prod if wf == "produce.yml" else runs(wf, 6)):
+            t = ts(r.get("createdAt"))
+            if t:
+                ev[aid].append((t, f"Смена работы {RES.get(r.get('conclusion'), r.get('conclusion'))}"))
+    for o in j("data/director.json", {}).get("orders", []):
+        if o.get("to") in ev and ts(o.get("at")):
+            ev[o["to"]].append((ts(o["at"]), "Приказ директора: " + o["text"]))
+    for a in A:
+        e = sorted(ev.get(a["id"], []), key=lambda x: x[0], reverse=True)
+        a["log"] = [{"at": t.isoformat(timespec="seconds"), "text": s} for t, s in e[:8]]
+        a["today"] = sum(t.astimezone(TZ).date() == NOW.astimezone(TZ).date() and not s.startswith("Смена") for t, s in e)
+
+
+def act(cmd, **kw):  # DRY=1: a test run that changes nothing
+    if os.environ.get("DRY"):
+        print("DRY:", " ".join(cmd)); return
+    subprocess.run(cmd, **kw)
+
+
+# ---------- the director: the 11th agent, checks everybody every hour and gives orders ----------
+# Owner's rule (2026-12-07): he acts by himself on everything that does not touch Instagram; deleting published
+# reels or changing publish times only with the owner's OK (those orders go to the owner).
+def director(q, st, A, fixed):
+    D = j("data/director.json", {"orders": [], "last": {}})
+    orders, last = D.setdefault("orders", []), D.setdefault("last", {})
+    by = {a["id"]: a for a in A}
+    new = []
+
+    def order(to, text, status, key=None, every=6):
+        k = key or (to + text)
+        lt = ts(last.get(k))
+        if lt and NOW - lt < timedelta(hours=every):
+            return False
+        last[k] = NOW.isoformat(timespec="seconds")
+        new.append({"at": NOW.isoformat(timespec="seconds"), "to": to, "text": text, "status": status})
+        return True
+
+    for f in fixed or []:  # what the technical helper already repaired this hour
+        order("zikr" if "Зикр" in f else "lectures", f, "done", key="fix" + f[:20], every=3)
+    lec_ready = sum(i.get("status") in ("ready", "approved") and i.get("type") != "zikr" for i in q)
+    held = [i for i in q if i.get("status") == "needs_owner" and i.get("type") != "zikr" and i.get("video_asset")]
+    idle = lambda wf: not [r for r in runs(wf, 3) if r.get("status") != "completed"]
+    if lec_ready < 2 and held and idle("produce.yml"):
+        if order("lectures", f"Готовых лекций мало ({lec_ready}). Переделать застрявшие ({len(held)}).", "done", key="produce", every=3):
+            act(["gh", "workflow", "run", "produce.yml"], capture_output=True)
+    zk_ready = sum(i.get("status") in ("ready", "approved") and i.get("type") == "zikr" for i in q)
+    if zk_ready < 2 and idle("zikr.yml"):
+        if order("zikr", f"Зикров в запасе {zk_ready}. Сделать новые.", "done", key="zikr", every=3):
+            act(["gh", "workflow", "run", "zikr.yml"], capture_output=True)
+    for wf, aid in (("produce.yml", "lectures"), ("zikr.yml", "zikr"), ("analyst.yml", "analyst")):  # one retry of a failed shift
+        r = runs(wf, 1)
+        if r and r[0].get("conclusion") == "failure" and r[0].get("databaseId"):
+            if order(aid, f"Последняя смена закончилась ошибкой — запустить её ещё раз.", "done", key="rerun" + str(r[0]["databaseId"]), every=999):
+                act(["gh", "run", "rerun", str(r[0]["databaseId"]), "--failed"], capture_output=True)
+    pref = (st.get("settings") or {}).get("zikr_prefer")
+    if pref:
+        order("zikr", f"Зрители больше смотрят «{KIND_RU.get(pref, pref)}» — в часы зикра делать их чаще.", "done", key="pref" + pref, every=72)
+    for a in A:  # what only the owner can do
+        if a["state"] == "err" and a["id"] in ("publisher", "analyst"):
+            order("owner", a["line"].split(". Последний")[0] + ".", "owner", key="owner" + a["id"] + a["line"][:40], every=12)
+    m = re.search(r"остановил (\d+)", by.get("qa", {}).get("line", ""))
+    if m and int(m.group(1)) >= 4:
+        order("lectures", "Контролёр часто останавливает ролики — проверить, что именно бракуют.", "wait", key="qa", every=24)
+    orders.extend(new)
+    D["orders"] = orders[-40:]
+    owner = [o for o in D["orders"] if o["status"] == "owner" and NOW - ts(o["at"]) < timedelta(hours=24)]
+    D["at"] = NOW.isoformat(timespec="seconds")
+    json.dump(D, open("data/director.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    bad = [a for a in A if a["state"] in ("err", "warn")]
+    line = (f"Проверил всех. Отдал приказов за час: {len(new)}. " if new else "Проверил всех, новых приказов нет. ") + \
+           (f"Нужно ваше решение: {owner[-1]['text']}" if owner else ("Проблемы: " + ", ".join(a["name"] for a in bad) + "." if bad else "Все работают."))
+    return {"id": "director", "name": "Директор", "role": "Каждый час проверяет всех сотрудников, отдаёт приказы и следит за их выполнением",
+            "state": "warn" if owner else "work" if new else "ok", "line": line, "at": D["at"],
+            "orders": D["orders"][-12:][::-1], "today": sum(ts(o["at"]).astimezone(TZ).date() == NOW.astimezone(TZ).date() for o in D["orders"]),
+            "log": [{"at": o["at"], "text": ("Вам: " if o["to"] == "owner" else "") + o["text"]} for o in D["orders"][-8:][::-1]]}
+
+
+def main(fixed=None):
     q = j("data/queue.json", [])
     st = j("data/state.json", {})
     plan = strategist(q, st)
     json.dump(st, open("data/state.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     rep = reporter(q)
     o = office(q, st, plan, rep)
-    for a in o["agents"]:
+    o["director"] = director(q, st, o["agents"], fixed)
+    json.dump(o, open("data/agents.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    for a in [o["director"]] + o["agents"]:
         print(f"{a['state']:5} {a['name']}: {a['line']}")
 
 
