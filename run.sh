@@ -28,7 +28,7 @@ setup() {
 
 beat() { # publish what is due: the private repo's own Actions minutes ran out (2026-12-07), so the public engine runs its tick
   fresh; date -u +%FT%TZ > data/tick; save "tick" data
-  if [ -n "$COMPOSIO_API_KEY" ]; then (cd $P && bash tools/tick.sh) || echo "publisher tick failed"; else echo "COMPOSIO_API_KEY is not set: nothing published"; fi
+  if [ -n "${COMPOSIO_API_KEY:-}" ]; then (cd $P && bash tools/tick.sh) || echo "publisher tick failed"; else echo "COMPOSIO_API_KEY is not set: nothing published"; fi
 }
 
 produce() { # make ONE reel and put it into the stock
