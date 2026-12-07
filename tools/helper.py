@@ -42,7 +42,10 @@ def sh(cmd, timeout=90):
 
 
 def save(msg):
-    sh(["bash", "run.sh", "save", msg, "data"], timeout=120)
+    out = sh(["bash", "run.sh", "save", msg, "data"], timeout=120)
+    if out: print("save:", msg, "->", out[-600:], flush=True)
+    if "save failed" in out or "(timeout)" in out:
+        print("save debug:", sh(["git", "-C", "priv", "status", "--short"])[-800:], flush=True)
 
 
 # ---------- what the owner sees ----------
