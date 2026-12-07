@@ -88,6 +88,7 @@ for x in sorted(set((st.get("slots") or slots.DEFAULT) + slots.zikr_slots(st))):
     h, m = map(int, x.split(":")); d = (now.replace(hour=h, minute=m, second=20, microsecond=0) - now).total_seconds()
     if 0 < d <= 100 * 60: w = int(d)
 if w < 0 and slots.due_slot(q, st) and any(i.get("status") == "ready" for i in q): w = 0   # a missed slot (lecture or zikr)
+if w < 0 and any(i.get("status") == "approved" for i in q): w = 0   # a reel already on its way but not out yet (e.g. a bad key was fixed): try again now
 if w < 0:  # otherwise look at Telegram about once an hour
     try: last = datetime.fromisoformat(open("data/tick").read().strip().replace("Z", "+00:00"))
     except Exception: last = None
