@@ -325,6 +325,7 @@ def main(fixed=None):
     rep = reporter(q)
     o = office(q, st, plan, rep)
     o["director"] = director(q, st, o["agents"], fixed)
+    o["assistant"] = j("data/helper/state.json", None)  # the assistant writes his own line (tools/helper.py)
     json.dump(o, open("data/agents.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     for a in [o["director"]] + o["agents"]:
         print(f"{a['state']:5} {a['name']}: {a['line']}")

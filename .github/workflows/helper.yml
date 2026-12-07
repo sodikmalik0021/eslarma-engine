@@ -1,0 +1,19 @@
+name: helper
+# The assistant ("Помощник"): answers the owner's messages from the site (data/helper/inbox), finds why something failed,
+# fixes the code or the data, restarts the stage; every 30 minutes he walks round and hurries late agents. See tools/helper.py.
+on:
+  schedule: [{ cron: "8,38 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: write, actions: write }
+concurrency: { group: helper }
+jobs:
+  help:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}", GROQ_API_KEY: "${{ secrets.GROQ_API_KEY }}", OPENROUTER_API_KEY: "${{ secrets.OPENROUTER_API_KEY }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
+      - run: bash run.sh setup && python3 tools/helper.py ${{ github.event_name == 'schedule' && '--patrol' || '' }}
