@@ -1,0 +1,18 @@
+name: doctor
+# The program's technical helper: every hour it checks publishing, stock and failing workflows, repairs what it can,
+# and reports what it cannot as a GitHub issue (GitHub emails the owner). See tools/doctor.py.
+on:
+  schedule: [{ cron: "20 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: read, actions: write, issues: write }
+concurrency: { group: doctor }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", COMPOSIO_API_KEY: "${{ secrets.COMPOSIO_API_KEY }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
+      - run: bash run.sh setup && python3 tools/doctor.py && bash run.sh save "doctor" data
