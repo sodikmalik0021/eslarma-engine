@@ -33,9 +33,9 @@ def dump(p, o):
     json.dump(o, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
-def sh(cmd, timeout=90):
+def sh(cmd, timeout=90, env=None):
     try:
-        r = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, env=env)
         return (r.stdout + r.stderr).strip()
     except subprocess.TimeoutExpired as e:
         part = lambda x: (x.decode(errors="replace") if isinstance(x, bytes) else (x or ""))
@@ -43,7 +43,8 @@ def sh(cmd, timeout=90):
 
 
 def save(msg):
-    out = sh(["bash", "-x", "run.sh", "save", msg, "data"], timeout=120)
+    # no keyboard, no background git upkeep holding the pipes; trace git if it still hangs
+    out = sh(["bash", "-x", "run.sh", "save", msg, "data"], timeout=120, env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_TRACE": "1", "GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "0", "GIT_CONFIG_KEY_1": "maintenance.auto", "GIT_CONFIG_VALUE_1": "false"})
     if out: print("save:", msg, "->", out[-600:], flush=True)
     if "save failed" in out or "(timeout)" in out:
         print("save debug:", sh(["git", "-C", "priv", "status", "--short"])[-800:], flush=True)
@@ -59,7 +60,7 @@ def say(text, kind="reply"):
 
 def status(state, line, fix=None):
     st = j(H + "/state.json", {})
-    st.update({"id": "assistant", "name": "Помощник", "role": "Чинит программу по вашим словам и торопит сотрудников", "state": state, "line": line, "at": NOW()})
+    st.update({"id": "assistant", "name": "Помощница", "role": "Чинит программу по вашим словам и торопит сотрудников", "state": state, "line": line, "at": NOW()})
     day = datetime.now(timezone(timedelta(hours=6))).date().isoformat()
     if st.get("day") != day: st["day"], st["today"] = day, 0
     if fix:
@@ -255,7 +256,7 @@ def think(messages):
     raise RuntimeError("все бесплатные модели заняты: " + last)
 
 
-RULES = """Ты — Помощник в программе Eslarma владельца (Instagram @eslarma.uz: ролики из лекций Абдуллоха домлы, зикры). Ты сильный программист и отвечаешь за то,
+RULES = """Ты — Помощница (девушка; о себе говоришь в женском роде: «проверила», «починила») в программе Eslarma владельца (Instagram @eslarma.uz: ролики из лекций Абдуллоха домлы, зикры). Ты сильный программист и отвечаешь за то,
 чтобы ролики выходили вовремя. Владелец не программист, пишет по-русски. Отвечай по-русски, коротко и просто, без терминов.
 
 Как работаешь (как опытный инженер):
