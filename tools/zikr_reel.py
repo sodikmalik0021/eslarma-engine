@@ -376,6 +376,11 @@ def make(n_keep=3):
         last = ([i.get("set") for i in zk if i.get("short") and i.get("status") != "replaced"] + [m["set"] for m in made] or [None])[-1]
         last = "land" if str(last).startswith("land") else last  # the old 4-part land counts as land
         set_name = ORDER[(ORDER.index(last) + 1) % len(ORDER)] if last in ORDER else ORDER[0]
+        pref = ((json.load(open(os.path.join(ROOT, "data/state.json"), encoding="utf-8")).get("settings") or {}).get("zikr_prefer"))
+        kd = lambda x: "names" if x.startswith("names") else "quiz" if x.startswith("quiz") else "land" if x.startswith("land") else "zikr"
+        if pref and kd(str(last)) != pref and kd(set_name) != pref:  # the strategist (tools/agents.py): every other reel is the kind people watch most
+            i0 = ORDER.index(set_name)
+            set_name = next((ORDER[(i0 + k) % len(ORDER)] for k in range(len(ORDER)) if kd(ORDER[(i0 + k) % len(ORDER)]) == pref), set_name)
         mp4, plan = build(set_name, rid)
         json.dump(plan, open(os.path.join(ROOT, "data/plans", f"{rid}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         os.makedirs(os.path.join(ROOT, "data/qa"), exist_ok=True)

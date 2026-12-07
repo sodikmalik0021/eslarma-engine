@@ -88,3 +88,9 @@ def report(problems, fixed):
 if __name__ == "__main__":
     p, f = main()
     report([x for x in p if x], f)
+    try:  # the office: every agent's state for the site (tools/agents.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import agents
+        agents.main()
+    except Exception as e:
+        print("office update failed:", e)
