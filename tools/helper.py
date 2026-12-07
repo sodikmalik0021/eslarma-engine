@@ -37,12 +37,13 @@ def sh(cmd, timeout=90):
     try:
         r = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, timeout=timeout)
         return (r.stdout + r.stderr).strip()
-    except subprocess.TimeoutExpired:
-        return "(timeout)"
+    except subprocess.TimeoutExpired as e:
+        part = lambda x: (x.decode(errors="replace") if isinstance(x, bytes) else (x or ""))
+        return (part(e.stdout) + part(e.stderr))[-1500:] + " (timeout)"
 
 
 def save(msg):
-    out = sh(["bash", "run.sh", "save", msg, "data"], timeout=120)
+    out = sh(["bash", "-x", "run.sh", "save", msg, "data"], timeout=120)
     if out: print("save:", msg, "->", out[-600:], flush=True)
     if "save failed" in out or "(timeout)" in out:
         print("save debug:", sh(["git", "-C", "priv", "status", "--short"])[-800:], flush=True)
