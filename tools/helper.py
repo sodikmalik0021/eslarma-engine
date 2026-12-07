@@ -319,8 +319,10 @@ def answer_once():
     msgs = [j(p, {}) for p in box]
     for p in box: os.remove(p)
     chat = j(H + "/chat.json", [])
-    history = [{"role": "user" if c["role"] == "user" else "assistant", "content": c["text"]} for c in chat[-12:] if c.get("kind") != "progress"] if msgs else []
-    for m in msgs: chat.append({"at": m.get("at") or NOW(), "role": "user", "text": str(m.get("text", ""))[:2000]})
+    both = sorted([c for c in chat + j(H + "/fast.json", []) if c.get("kind") != "progress"], key=lambda c: str(c.get("at")))
+    history = [{"role": "user" if c["role"] == "user" else "assistant", "content": c["text"]} for c in both[-12:]] if msgs else []
+    for m in msgs:  # messages from the site's quick answer are already in fast.json
+        if not m.get("logged"): chat.append({"at": m.get("at") or NOW(), "role": "user", "text": str(m.get("text", ""))[:2000]})
     dump(H + "/chat.json", chat[-80:])
     status("work", "Разбираюсь: " + (str(msgs[-1].get("text", ""))[:120] if msgs else "обхожу офис"))
     save("helper: starts")
