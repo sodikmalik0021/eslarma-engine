@@ -206,9 +206,20 @@ def schema():
 
 
 # ---------- the brain: free models, one after another when one is busy ----------
+RELAY = "https://akwwwlifaohkrtdnrekc.supabase.co/functions/v1/eslarma-brain"
+
+
+def oidc():
+    # GitHub's signed token for this workflow run; the relay checks it instead of a secret
+    u = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=eslarma-brain"
+    r = urllib.request.Request(u, headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+    with urllib.request.urlopen(r, timeout=30) as f: return json.loads(f.read())["value"]
+
+
 def brains():
     out = []
     if os.environ.get("GROQ_API_KEY"): out += [("https://api.groq.com/openai/v1", os.environ["GROQ_API_KEY"], m) for m in ("openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct", "llama-3.3-70b-versatile")]
+    if os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"): out += [(RELAY, None, "gemini-auto")]  # owner's Gemini key, kept in Supabase
     if os.environ.get("GEMINI_API_KEY"): out += [("https://generativelanguage.googleapis.com/v1beta/openai", os.environ["GEMINI_API_KEY"], m) for m in ("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash", "gemini-flash-lite-latest")]
     if os.environ.get("OPENROUTER_API_KEY"): out += [("https://openrouter.ai/api/v1", os.environ["OPENROUTER_API_KEY"], m) for m in ("openai/gpt-oss-120b:free", "qwen/qwen3-coder:free", "deepseek/deepseek-chat-v3.1:free")]
     return out
@@ -223,11 +234,12 @@ def think(messages):
         for base, key, model in brains():
             if model in DEAD: continue
             body = json.dumps({"model": model, "messages": messages, "tools": schema(), "temperature": 0.2, "max_tokens": 4000}).encode()
-            req = urllib.request.Request(base + "/chat/completions", data=body, headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
             try:
+                url = base if base == RELAY else base + "/chat/completions"
+                req = urllib.request.Request(url, data=body, headers={"Authorization": "Bearer " + (oidc() if base == RELAY else key), "Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=150) as r:
-                    m = json.loads(r.read())["choices"][0]["message"]
-                    m.pop("refusal", None); m["_model"] = model
+                    d = json.loads(r.read()); m = d["choices"][0]["message"]
+                    m.pop("refusal", None); m["_model"] = d.get("model") or model
                     return m
             except urllib.error.HTTPError as e:
                 last = f"{model} {e.code} {e.read()[:200]!r}"
