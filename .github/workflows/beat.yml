@@ -8,7 +8,7 @@ jobs:
   beat:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", COMPOSIO_API_KEY: "${{ secrets.COMPOSIO_API_KEY }}", COMPOSIO_ACCOUNT: "${{ secrets.COMPOSIO_ACCOUNT }}", TELEGRAM_BOT_TOKEN: "${{ secrets.TELEGRAM_BOT_TOKEN }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
