@@ -161,7 +161,7 @@ def office(q, st, plan, rep):
     add("reporter", "Отчётчик", "Раз в неделю пишет короткий отчёт: что вышло и что лучше смотрят",
         "ok" if rep.get("at") else "wait", rep.get("text") or "Первый отчёт будет в понедельник.", ts(rep.get("at")))
     work_logs(A, q, prod)
-    out = {"updated": NOW.isoformat(timespec="seconds"), "agents": A, "slots": sl,
+    out = {"updated": NOW.isoformat(timespec="seconds"), "agents": A, "slots": sl, "zikr_slots": SL.zikr_slots(st),
            "today": {"published": sum(bool(p and p.astimezone(TZ).date() == NOW.astimezone(TZ).date()) for p in pub), "plan": len(sl)}}
     return out
 
@@ -187,7 +187,7 @@ def work_logs(A, q, prod):
         for r in (prod if wf == "produce.yml" else runs(wf, 6)):
             t = ts(r.get("createdAt"))
             if t:
-                ev[aid].append((t, f"Смена работы {RES.get(r.get('conclusion'), r.get('conclusion'))}"))
+                ev[aid].append((t, f"Смена работы — {RES.get(r.get('conclusion'), r.get('conclusion'))}"))
     for o in j("data/director.json", {}).get("orders", []):
         if o.get("to") in ev and ts(o.get("at")):
             ev[o["to"]].append((ts(o["at"]), "Приказ директора: " + o["text"]))
