@@ -417,6 +417,13 @@ so leave NOTHING to chance. Write each "prompt" in English, 90-150 words, every 
  10. clothes and colours of every person, fabric (cotton shirt, quilted chapan, wool vest), and the main colours of the scene;
  11. surfaces: walls, ground, furniture are plain — "plain walls without any signs, posters or writing", "a blank paper", "a phone
     with a dark screen", money as "folded banknotes seen from the side" — so no letters appear anywhere.
+SCENE, NOT PORTRAIT (owner 2026-12-08: big faces staring at the viewer do not match the words and look dead):
+- A person is NEVER in close-up. People are always seen WHOLE or from the knees up, at medium or wide distance, the face small
+  (under one tenth of the picture height), usually from the side, three-quarter back or behind. No face looks into the camera.
+- "close-up" is allowed ONLY for objects and hands (coins in a palm, a key, a pot, a sapling, a clock).
+- Every picture shows the ACTION or SITUATION of these exact words (who does what, with what, where) — never a man just posing.
+  If the words are a fragment ("sizni nima qilib..."), show the situation of the whole sentence they belong to.
+- Something in the picture can move (water, wind in cloth or leaves, smoke from a samovar, walking people, birds, a flame): name it.
 THE HERO must be identical in every shot: copy his full description (age, face, beard, hair, cap, every piece of clothing and its
 colour) word for word each time he appears, never shorten it.
 Meaning rules:
@@ -432,6 +439,19 @@ no alcohol, pigs, crosses, churches, idols, nudity; no written words anywhere (n
 no books with readable pages).
 Return ONLY JSON {"hero": "a full description: age, face shape, beard, hair, cap, every piece of clothing with colour and fabric",
  "shots": [{"k": shot number, "prompt": "..."}, ...]} for ALL the shots you are given."""
+
+
+def unportrait(pr):
+    """owner 2026-12-08: no big faces — a close-up of a person becomes a medium shot of the whole scene"""
+    import re
+    person = re.search(r"\b(man|woman|boy|girl|hero|old man|person|he|she|his|her)\b", pr, re.I)
+    obj_close = re.search(r"close-up (of|on) (a |an |the )?(hand|hands|palm|coin|coins|key|pot|clock|hourglass|sapling|seed|cup|bowl|bread|lamp|candle)", pr, re.I)
+    if person and not obj_close:
+        pr = re.sub(r"\b(extreme )?close[- ]up( shot| portrait| view)?", "medium-wide shot", pr, flags=re.I)
+        pr = re.sub(r"\bportrait\b", "scene", pr, flags=re.I)
+    if person and "face small" not in pr:
+        pr = pr.rstrip(". ") + ". The people are small in the frame, seen whole from the side or from behind, faces not looking at the camera."
+    return pr
 
 
 def art_mode():
@@ -467,7 +487,7 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
             except Exception:
                 continue
             if k in heads and len(pr.split()) >= 40:
-                got[k] = pr
+                got[k] = unportrait(pr)
     plan["hero"] = hero
     last = ""
     for k, s in enumerate(full):
