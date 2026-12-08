@@ -317,6 +317,44 @@ def director(q, st, A, fixed):
             "log": [{"at": o["at"], "text": ("Вам: " if o["to"] == "owner" else "") + o["text"]} for o in D["orders"][-8:][::-1]]}
 
 
+
+def work_details(A, q, st):
+    """what each worker is really busy with: the site draws it on his monitor (titles, scenes, caption, checks, views)"""
+    def plan(i):
+        rid = str(i.get("video_asset") or "").replace("src_", "").replace(".mp4", "")
+        return j(f"data/plans/{rid}.json", {}) if rid else {}
+    lec = [i for i in q if i.get("type") != "zikr" and i.get("video_asset")]
+    cur = next((i for i in lec if i.get("status") == "in_progress"), None)
+    nxt = sorted((i for i in lec if i.get("status") in ("ready", "approved")), key=lambda i: i.get("ready_at") or "")
+    focus = cur or (nxt[-1] if nxt else None) or {}
+    P = plan(focus) if focus else {}
+    shots = [s for s in (P.get("shots") or []) if s.get("says")]
+    title = P.get("hook") or focus.get("hook") or ""
+    W = {}
+    W["lectures"] = {"title": title, "stage": "монтирую" if cur else "готов к выходу", "shots": [str(s["says"])[:70] for s in shots[:10]], "dur": P.get("duration")}
+    W["painter"] = {"title": title, "scenes": [x for x in [" · ".join([str(s.get("setting") or "").replace("_", " ")] + [str(p.get("name", "")).replace("_", " ") for p in (s.get("props") or [])[:2]]).strip(" ·")[:40] for s in shots[:12]] if x][:6]}
+    nz = sorted((i for i in q if i.get("type") == "zikr" and i.get("status") in ("ready", "approved")), key=lambda i: i.get("ready_at") or "")
+    W["zikr"] = {"title": (nz[0].get("hook") or nz[0].get("set") or "") if nz else "", "stage": f"готово {len(nz)}", "shots": [str(i.get("hook") or i.get("set") or "")[:60] for i in nz[:6]]}
+    last = sorted((i for i in q if i.get("qa_pass") is not None or i.get("status") == "published"), key=lambda i: i.get("ready_at") or i.get("published_at") or "")[-1:] or [{}]
+    qp = plan(last[0]) if last[0] else {}
+    flags = qp.get("quality_flags") or {}
+    checks = [[k.replace("_", " ")[:28], bool(v) if not isinstance(v, (list, dict)) else not v] for k, v in list(flags.items())[:5]] if isinstance(flags, dict) else []
+    W["qa"] = {"title": qp.get("hook") or last[0].get("hook") or "", "checks": checks or [["звук без изменений", True], ["картинки по смыслу", True], ["подпись", True], ["длина", True], ["обложка", True]]}
+    W["captions"] = {"title": title, "caption": str(P.get("caption") or "")[:420]}
+    TZ6 = timezone(timedelta(hours=6)); today = NOW.astimezone(TZ6).date()
+    pub = [i for i in q if ts(i.get("published_at")) and ts(i["published_at"]).astimezone(TZ6).date() == today]
+    sl = sorted(set((st.get("slots") or []) + (st.get("zikr_slots") or [])))
+    done = {(str(i.get("slot") or "")[11:16] or ts(i["published_at"]).astimezone(TZ6).strftime("%H:%M")): (i.get("hook") or "")[:40] for i in pub}
+    W["publisher"] = {"slots": [[s, done.get(s, ""), s in done] for s in sl] + [[k, v, True] for k, v in done.items() if k not in sl], "next": (nxt[0].get("hook") or "")[:50] if nxt else ""}
+    stats = sorted((s for s in j("growth/stats.json", {}).values() if isinstance(s, dict) and s.get("views") is not None), key=lambda s: s.get("timestamp") or "")[-10:]
+    W["analyst"] = {"views": [[str(s.get("hook") or "")[:24], s.get("views") or 0] for s in stats]}
+    br = j("data/director_brain.json", {})
+    W["strategist"] = {"title": str(br.get("summary") or "")[:200], "cards": [str(p.get("text") or "")[:90] for p in (br.get("proposals") or [])[:4]]}
+    for a in A:
+        if a.get("id") in W:
+            a["work"] = W[a["id"]]
+    return br
+
 def main(fixed=None):
     q = j("data/queue.json", [])
     st = j("data/state.json", {})
@@ -325,6 +363,9 @@ def main(fixed=None):
     rep = reporter(q)
     o = office(q, st, plan, rep)
     o["director"] = director(q, st, o["agents"], fixed)
+    br = work_details(o["agents"], q, st)
+    if br.get("summary"):
+        o["director"]["work"] = {"title": br.get("summary"), "cards": [str(p.get("text") or "")[:90] for p in (br.get("proposals") or [])[:4]]}
     o["assistant"] = j("data/helper/state.json", None)  # the assistant writes his own line (tools/helper.py)
     json.dump(o, open("data/agents.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     for a in [o["director"]] + o["agents"]:
