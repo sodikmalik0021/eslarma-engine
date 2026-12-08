@@ -80,7 +80,7 @@ cycle() { # beat.yml: keep the stock full, wake the publisher
 wake() { local t age; t=$(gh run list -w "$1" -L 1 --json createdAt -q '.[0].createdAt' 2>/dev/null)
   age=$(python3 -c "import sys,datetime as d;t=sys.argv[1];print(99999 if not t else int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(t.replace('Z','+00:00'))).total_seconds()//60))" "$t")
   if [ "$age" -ge "$2" ]; then gh workflow run "$1" > /dev/null 2>&1 && echo "woke $1 (last run $age min ago)"; fi; return 0; }
-wake doctor.yml 65; wake helper.yml 35; wake analyst.yml 1500
+wake doctor.yml 65; wake helper.yml 35; wake analyst.yml 360
 N=$(python3 -c "import json;q=json.load(open('data/queue.json'));c=lambda s:sum(i.get('status')==s and i.get('type')!='zikr' for i in q);print(int(c('ready')+c('approved')+c('awaiting_approval')<6 and (c('downloaded')>0 or any(i.get('status')=='needs_owner' and i.get('video_asset') and not i.get('publish_started') and i.get('rounds',0)<2 for i in q))))")
 if [ "$N" = 1 ] && [ -z "$(gh run list -w produce.yml -L 6 --json status -q '.[]|select(.status!="completed").status')" ]; then gh workflow run produce.yml; fi
 Z=$(python3 -c "import json;q=json.load(open('data/queue.json'));print(int(sum(i.get('type')=='zikr' and i.get('status') in ('ready','approved') for i in q)<2))")
