@@ -4,7 +4,7 @@ name: analyst
 on:
   schedule: [{ cron: "40 2 * * *" }]
   workflow_dispatch:
-permissions: { contents: read, actions: read, models: read }
+permissions: { contents: read, actions: read, models: read, id-token: write }
 concurrency: { group: analyst }
 jobs:
   learn:

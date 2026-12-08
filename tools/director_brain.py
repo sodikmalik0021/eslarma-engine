@@ -7,7 +7,7 @@ models: read); without it he still writes the number-based findings.
 Writes: data/director_brain.json (the full analysis for the site), new orders/answers in data/director.json,
         the accepted notes into growth/learned.json -> prompt_notes (the reel planner reads them).
 """
-import json, os, re, statistics, urllib.request
+import json, os, re, statistics, urllib.error, urllib.request
 from datetime import datetime, timedelta, timezone
 
 TZ = timezone(timedelta(hours=6))
@@ -100,17 +100,32 @@ def ask_model(F, comp, settings, tasks):
         "\"planner_notes\": [\"до 4 коротких указаний по-английски для автора следующих роликов (хук, тема, первые 3 секунды, подпись)\"], "
         "\"best_slots\": [\"HH:MM\"], \"answers\": [{\"task\": \"текст задания\", \"answer\": \"ответ по-русски\"}]}. "
         "proposals: 3-6 штук, только то, что подтверждают цифры. best_slots: 2-4 времени, лучшие по цифрам (если данных мало, оставь текущие).")
-    body = {"model": MODEL, "messages": [{"role": "user", "content": prompt}], "temperature": 0.3}
-    req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(body).encode(),
-                                 headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json", "Accept": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            txt = json.loads(r.read())["choices"][0]["message"]["content"]
-        m = re.search(r"\{.*\}", txt, re.S)
-        return json.loads(m.group(0)) if m else None
-    except Exception as e:
-        print("model:", str(e)[:300])
-        return None
+    msgs = [{"role": "user", "content": prompt}]
+    ways = [("https://models.github.ai/inference/chat/completions", lambda: tok, MODEL)]
+    if os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"):  # backup: the owner's Gemini key behind the Supabase relay (same as the assistant)
+        ways.append(("https://akwwwlifaohkrtdnrekc.supabase.co/functions/v1/eslarma-brain", oidc, "gemini-auto"))
+    for url, key, model in ways:
+        try:
+            req = urllib.request.Request(url, data=json.dumps({"model": model, "messages": msgs, "temperature": 0.3}).encode(),
+                                         headers={"Authorization": "Bearer " + key(), "Content-Type": "application/json", "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=150) as r:
+                raw = r.read().decode(errors="replace")
+            txt = json.loads(raw)["choices"][0]["message"]["content"]
+            m = re.search(r"\{.*\}", txt, re.S)
+            if m:
+                print("model:", model); return json.loads(m.group(0))
+        except urllib.error.HTTPError as e:
+            print("model", model, e.code, e.read()[:200])
+        except Exception as e:
+            print("model", model, str(e)[:200], (locals().get("raw") or "")[:200])
+    return None
+
+
+def oidc():
+    u = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=eslarma-brain"
+    r = urllib.request.Request(u, headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+    with urllib.request.urlopen(r, timeout=30) as f:
+        return json.loads(f.read())["value"]
 
 
 def plain(F, settings):
