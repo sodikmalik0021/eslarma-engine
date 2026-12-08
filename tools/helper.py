@@ -226,6 +226,7 @@ def brains():
     if os.environ.get("GROQ_API_KEY"): out += [("https://api.groq.com/openai/v1", os.environ["GROQ_API_KEY"], m) for m in ("openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct", "llama-3.3-70b-versatile")]
     if os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"): out += [(RELAY, None, "gemini-auto")]  # owner's Gemini key, kept in Supabase
     if os.environ.get("GEMINI_API_KEY"): out += [("https://generativelanguage.googleapis.com/v1beta/openai", os.environ["GEMINI_API_KEY"], m) for m in ("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash", "gemini-flash-lite-latest")]
+    if os.environ.get("GITHUB_TOKEN"): out += [("https://models.github.ai/inference", os.environ["GITHUB_TOKEN"], m) for m in ("openai/gpt-4.1", "openai/gpt-4.1-mini")]  # free backup brain (GitHub Models), keeps her working without any paid key
     if os.environ.get("OPENROUTER_API_KEY"): out += [("https://openrouter.ai/api/v1", os.environ["OPENROUTER_API_KEY"], m) for m in ("openai/gpt-oss-120b:free", "qwen/qwen3-coder:free", "deepseek/deepseek-chat-v3.1:free")]
     return out
 
