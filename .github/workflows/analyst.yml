@@ -9,8 +9,8 @@ concurrency: { group: analyst }
 jobs:
   learn:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", COMPOSIO_API_KEY: "${{ secrets.COMPOSIO_API_KEY }}", COMPOSIO_ACCOUNT: "${{ secrets.COMPOSIO_ACCOUNT }}" }
+    timeout-minutes: 35
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", COMPOSIO_API_KEY: "${{ secrets.COMPOSIO_API_KEY }}", COMPOSIO_ACCOUNT: "${{ secrets.COMPOSIO_ACCOUNT }}", GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -24,4 +24,5 @@ jobs:
           fi
           GITHUB_TOKEN=$GH_TOKEN python3 tools/director_brain.py || echo "director brain failed"
           python3 tools/agents.py
+          timeout 600 python3 tools/style_scout.py || echo "style scout failed"
           bash run.sh save "analyst + strategist" data growth
