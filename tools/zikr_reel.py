@@ -31,8 +31,7 @@ SETS = {  # name: ([(phrase, times)], seconds per count, title) — every reel 2
 }
 LAND = {"land": 0}  # "Yer jonlanadi": Astag'firulloh 33 (tools/zikr_land.py). Owner 2026-12-01: every zikr reel is 33, never 100
 # owner 2026-12-01: add the 99 names (3 reels of 33) and quizzes with a live voice into the zikr slots
-ORDER = ["land", "names1", "quiz0", "subhanalloh", "names2", "quiz1", "alhamdulillah", "names3", "quiz2", "allohuakbar", "quiz3",
-         "subhanallohi", "quiz4", "tahlil", "quiz5", "salavot", "quiz6"]
+ORDER = ["land", "names1", "subhanalloh", "names2", "alhamdulillah", "names3", "allohuakbar", "subhanallohi", "tahlil", "salavot"]  # owner 2026-12-09: no more quizzes, only zikr
 TAGS = "#zikr #tasbeh #islom #eslatma #eslarma #duo #iymon"
 CHROME = os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chromium") or r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
