@@ -59,7 +59,12 @@ def gh_vision(text, jpgs):
                 {"model": m, "messages": [{"role": "user", "content": content}], "temperature": 0, "response_format": {"type": "json_object"}}).encode(),
                 headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
             with urllib.request.urlopen(rq, timeout=90) as r:
-                return json.loads(json.loads(r.read())["choices"][0]["message"]["content"])
+                raw = r.read().decode("utf-8", "replace")
+            try:
+                txt = json.loads(raw)["choices"][0]["message"]["content"]
+            except Exception:
+                print("gh vision answer:", raw[:300], flush=True); raise
+            return json.loads(txt[txt.find("{"): txt.rfind("}") + 1])
         except Exception as e:
             print("gh vision", m, str(e)[:150], flush=True)
             time.sleep(5)
@@ -119,10 +124,11 @@ def main():
         d = gemini([{"text": ASK.replace("{views}", str(views.get(u) or "many"))}] + [img(p) for p in fr] + [img(p) for p in ours])
         got = [str(x)[:240] for x in (d or {}).get("lessons", []) if str(x).strip()]
         print(u, "->", len(got), "lessons", flush=True)
+        at = seen[u]
         if not got:
             seen.pop(u, None)  # the free model was busy: next time
         new += got
-        L["studied"] = (L.get("studied", []) + [{"url": u, "at": seen[u], "lessons": got}])[-30:]
+        L["studied"] = (L.get("studied", []) + [{"url": u, "at": at, "lessons": got}])[-30:]
         time.sleep(5)
     for d in folders:
         fr = sorted(glob.glob(os.path.join(d, "*.jpg")))[:6]
