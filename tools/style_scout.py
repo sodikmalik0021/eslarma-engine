@@ -48,7 +48,7 @@ def gh_vision(text, jpgs):
     tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not tok:
         return None
-        content = [{"type": "text", "text": text + " Answer with JSON only."}] + [
+    content = [{"type": "text", "text": text + " Answer with JSON only."}] + [
         {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(open(p, "rb").read()).decode(), "detail": "low"}} for p in jpgs]
     for m in ("openai/gpt-4.1-mini", "openai/gpt-4.1"):
         try:
@@ -114,6 +114,8 @@ def main():
         d = gemini([{"text": ASK.replace("{views}", str(views.get(u) or "many"))}] + [img(p) for p in fr] + [img(p) for p in ours])
         got = [str(x)[:240] for x in (d or {}).get("lessons", []) if str(x).strip()]
         print(u, "->", len(got), "lessons", flush=True)
+        if not got:
+            seen.pop(u, None)  # the free model was busy: next time
         new += got
         L["studied"] = (L.get("studied", []) + [{"url": u, "at": seen[u], "lessons": got}])[-30:]
         time.sleep(5)
