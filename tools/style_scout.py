@@ -94,7 +94,9 @@ def main():
     L = json.load(open(G("style_lessons.json"))) if os.path.exists(G("style_lessons.json")) else {"lessons": [], "studied": []}
     todo = [u if isinstance(u, str) else u.get("url") for u in links]
     todo = [u for u in todo if u and u not in seen][:4]
-    if not todo:
+    # frames already saved in the repo (growth/scout_frames/<reel>_<views>/*.jpg): studied once each
+    folders = [d for d in sorted(glob.glob(G("scout_frames/*"))) if os.path.isdir(d) and "frames:" + os.path.basename(d) not in seen][:4]
+    if not todo and not folders:
         print("style scout: nothing new to study"); return
     views = {(u.get("url") if isinstance(u, dict) else u): (u.get("views") if isinstance(u, dict) else None) for u in links}
     ours = sorted(glob.glob(G("thumbs/*.jpg")), key=os.path.getmtime)[-3:]
@@ -103,9 +105,9 @@ def main():
     for k, u in enumerate(todo):
         mp4 = f"/tmp/scout{k}.mp4"
         r = subprocess.run([sys.executable, "-m", "yt_dlp", "-q", "-f", "mp4/best", "-o", mp4, u], capture_output=True, text=True, timeout=300)
-        seen[u] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        if not os.path.exists(mp4):
+        if not os.path.exists(mp4):  # Instagram often wants a login from GitHub: try again another day (frames folders still work)
             print("could not download", u, r.stderr[-200:], flush=True); continue
+        seen[u] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         fr = frames(mp4, f"/tmp/scout{k}")
         if not fr:
             continue
@@ -115,6 +117,20 @@ def main():
         new += got
         L["studied"] = (L.get("studied", []) + [{"url": u, "at": seen[u], "lessons": got}])[-30:]
         time.sleep(5)
+    for d in folders:
+        fr = sorted(glob.glob(os.path.join(d, "*.jpg")))[:6]
+        key = "frames:" + os.path.basename(d)
+        seen[key] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        if not fr:
+            continue
+        res = gemini([{"text": ASK.format(views=os.path.basename(d).rsplit("_", 1)[-1])}] + [img(p) for p in fr] + [img(p) for p in ours[:2]])
+        got = [str(x)[:240] for x in (res or {}).get("lessons", []) if str(x).strip()]
+        print(key, "->", len(got), "lessons", flush=True)
+        if not got:
+            seen.pop(key, None)  # the free model was busy: next time
+        new += got
+        L["studied"] = (L.get("studied", []) + [{"url": key, "at": seen.get(key), "lessons": got}])[-30:]
+        time.sleep(8)
     if new:
         merged = gemini([{"text": "Merge these rules for an AI painter into at most 12 short, non-repeating, concrete rules in English "
                                    "(keep the most useful; hands, faces, sizes, composition, motion, colour, showing the meaning). "
