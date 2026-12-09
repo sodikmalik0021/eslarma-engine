@@ -6,9 +6,22 @@ in detail (who, where, the exact pose, what the things show); this file only ask
 HF_TOKEN (optional, a free Hugging Face account) gives a bigger daily limit than anonymous use."""
 import json, os, sys, time, urllib.request
 
-STYLE = ("Hand-painted storybook illustration, soft watercolor and gouache on textured paper, warm muted earthy palette, "
-         "thin brown ink outlines, gentle natural light, detailed and calm, vertical composition. Uzbek men wear a small square black-and-white embroidered doppi skullcap, never a baseball cap.")
-TAIL = " Correct human anatomy and natural proportions, every limb attached naturally, five fingers on each hand, the same hero face in every picture. No text, no letters, no words, no signature, no watermark, no logo."
+# owner 2026-12-09: the house style is the watercolor sketchbook page (he approved 4 sample pictures). FLUX.1-schnell reads only
+# ~256 tokens, so the style comes FIRST and stays short; the tail repeats the hard rules (faces, hands, no text).
+STYLE = ("Delicate hand-painted watercolor and fine black ink sketch on white textured watercolor paper, loose soft transparent washes "
+         "in light airy colors, lots of empty white paper around the subject, the painting fades softly into the white paper at the edges "
+         "like a sketchbook page, calm warm natural light, made by a skilled human illustrator, vertical composition. Uzbek men wear a small "
+         "square black-and-white embroidered doppi skullcap, never a baseball cap.")
+TAIL = (" Any people are small in the frame and seen from behind or far away, no face visible. Hands simple and natural, "
+        "every hand on a whole arm with exactly five fingers. No text, no letters, no words, no signature, no watermark, no logo.")
+MAX_WORDS = 65  # the scene part; longer prompts push the tail rules past FLUX's 256-token limit
+
+
+def full(prompt):
+    """the whole text the painter gets: style + scene (cut to MAX_WORDS) + hard rules"""
+    words = " ".join(str(prompt).split()).split(" ")
+    scene = " ".join(words[:MAX_WORDS]).rstrip(",;") + ("." if len(words) > MAX_WORDS else "")
+    return f"{STYLE} {scene.strip()}{TAIL}"
 SPACES = ["https://black-forest-labs-flux-1-schnell.hf.space"]
 W, H = 864, 1536
 
@@ -25,11 +38,11 @@ def _req(url, data=None, timeout=60):
 
 
 def one(prompt, seed, path):
-    full = f"{STYLE} {prompt.strip()}{TAIL}"
+    text = full(prompt)
     last = None
     for base in SPACES:
         try:
-            eid = json.load(_req(f"{base}/gradio_api/call/infer", {"data": [full, int(seed) % 2147483647, False, W, H, 4]}))["event_id"]
+            eid = json.load(_req(f"{base}/gradio_api/call/infer", {"data": [text, int(seed) % 2147483647, False, W, H, 4]}))["event_id"]
             text = _req(f"{base}/gradio_api/call/infer/{eid}", timeout=240).read().decode("utf-8", "replace")
             if "event: complete" not in text:
                 last = Limit(text[-200:])
@@ -48,7 +61,7 @@ def one(prompt, seed, path):
     try:  # owner 2026-12-09: when Kaggle and Hugging Face are both busy, a third free FLUX painter, so a reel is never left without pictures
         import urllib.parse, urllib.error, io
         from PIL import Image
-        q = urllib.parse.quote(full[:1800])
+        q = urllib.parse.quote(text[:1800])
         for k in range(3):  # free use: one picture every 45 seconds
             try:
                 raw = _req(f"https://image.pollinations.ai/prompt/{q}?width={W}&height={H}&seed={int(seed) % 2147483647}&model=flux&nologo=true&private=true", timeout=180).read()

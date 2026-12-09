@@ -281,7 +281,7 @@ PIC_RULES = """You are the art director of eslarma.uz reels (Uzbek Islamic talks
 exactly what the speaker says in that phrase, in the context of the whole speech. The viewer must see the spoken words.
 - Concrete things named in the phrase are painted literally (pul -> gold coins, daraxt -> tree, uy -> house, yomg'ir -> rain, masjid -> mosque).
 - Abstract ideas become ONE clear symbolic object or place that means the same (sabr -> small sapling in dry soil, umr -> hourglass, gunoh -> dark thorns).
-- People are allowed like in bashar.uz reels: an Uzbek man in a green chapan and white skullcap, women and girls in long hijab, children; drawn simply, seen from behind or from the side, never a close-up face.
+- People only small and seen from behind or far away (an Uzbek man in a chapan and white skullcap, women in long hijab), never a face; in a talk about the Prophet or his companions no people at all.
 - Uzbek setting: clay houses, courtyards with grape vines, blue-tiled domes, bazaars, teapots and piyola, plov, ikat fabric, Rishtan pottery.
 - Show a calm WIDE scene that contains the object (street, courtyard, room, road, landscape), like a page of an animated storybook, not a macro close-up.
 - No text, letters, books with pages, screens, crosses or churches. 8-25 English words per picture, one subject, simple.
@@ -396,53 +396,56 @@ PAINTER_RULES = """You are the director of eslarma.uz reels (talks of Abdulloh d
 picture for every shot. The painter knows NOTHING about the talk: he paints only what you write. So write each picture so exactly and
 concretely that the viewer, seeing it while the words sound, understands the MEANING of these words at once.
 For each shot you get: the spoken words (Uzbek), their meaning (Russian), what the viewer must see, the role of the words.
-FLUX draws ONLY what is written and invents the rest badly (extra fingers, signs with nonsense letters, a different face every shot),
-so leave NOTHING to chance. Write each "prompt" in English, 90-150 words, every detail spelled out, in this order:
- 1. framing: wide shot / medium shot / close-up (change it between neighbouring shots);
- 2. the place with 2-3 concrete Uzbek details (mud-brick courtyard with a grape trellis, tapchan with a dastarkhan, blue-tiled mosque,
-    Tashkent street with poplars, bazaar stall with melons, room with suzani and kurpacha, bank office, kitchen with a samovar...);
- 3. time of day and light;
- 4. who is there: when THE HERO appears, copy his description word for word every time; other people get their own short description;
- 5. the exact pose and action, described so the body cannot be drawn wrong. The painter breaks bodies in hard poses, so use only
-    SIMPLE, CLEAR poses seen from the SIDE or three-quarter view, the whole figure visible at medium distance: standing, walking,
-    sitting cross-legged, sitting on a tapchan, kneeling, raising hands in dua, handing something over. NEVER feet or legs pointing
-    at the camera, never a figure seen from below, never twisted or lying bodies seen from the front. Lying only in pure side view:
-    ("seen from the side, he lies flat on his back on a floor mattress, body straight from left to right, a short quilt covers him
-    from chest to knees, his bare shins and feet stick out at the right end of the quilt");
- 6. the things and their STATE that carry the meaning (an empty wallet, a pile of unpaid bills, a broken pot, a full dastarkhan...);
- 7. the feeling, shown by posture (head down, shoulders heavy, smiling and relaxed);
- 8. camera height and angle (eye level / slightly from above / from behind the hero's shoulder), where the hero stands in the frame
-    (left third, centre), what is in the foreground, middle and background;
- 9. hands: what EACH hand does and holds ("his right hand holds a phone at chest height, his left hand hangs relaxed");
- 10. clothes and colours of every person, fabric (cotton shirt, quilted chapan, wool vest), and the main colours of the scene;
- 11. surfaces: walls, ground, furniture are plain — "plain walls without any signs, posters or writing", "a blank paper", "a phone
-    with a dark screen", money as "folded banknotes seen from the side" — so no letters appear anywhere.
-SCENE, NOT PORTRAIT (owner 2026-12-08: big faces staring at the viewer do not match the words and look dead):
-- A person is NEVER in close-up. People are always seen WHOLE or from the knees up, at medium or wide distance, the face small
-  (under one tenth of the picture height), usually from the side, three-quarter back or behind. No face looks into the camera.
-- "close-up" is allowed ONLY for objects and hands (coins in a palm, a key, a pot, a sapling, a clock).
-- Every picture shows the ACTION or SITUATION of these exact words (who does what, with what, where) — never a man just posing.
-  If the words are a fragment ("sizni nima qilib..."), show the situation of the whole sentence they belong to.
-- Something in the picture can move (water, wind in cloth or leaves, smoke from a samovar, walking people, birds, a flame): name it.
-HANDS AND SIZES (owner 2026-12-09: four fingers, six fingers, a hand without an arm, a door smaller than its arch):
-- Hands are small in the picture, relaxed and simple: hanging at the sides, resting on the knees, folded, or hidden in long sleeves.
-  Never a hand as the main subject, never a pointing finger, never a hand gripping or touching small things (coins, pages, an hourglass);
-  show such things lying on a table or in the ground instead. Every visible hand belongs to a whole arm of a visible person.
-- Doors, gates and windows fill their doorway or arch completely; every thing has its real size next to people and walls.
-THE HERO must be identical in every shot: copy his full description (age, face, beard, hair, cap, every piece of clothing and its
-colour) word for word each time he appears, never shorten it.
+
+HOUSE STYLE (owner 2026-12-09, approved samples; the style words are added by the program, do NOT write them yourself):
+a delicate watercolor and ink sketch on white paper — ONE clear subject in the middle, soft washes, lots of white paper around it,
+the edges fade into the paper. Viewers must not be able to tell it was made by AI. So every picture is simple, calm and natural:
+- ONE subject, 2-5 concrete things, nothing crowded. A still life or a place is often the most beautiful answer
+  (a dastarkhan with plov, round non bread, a blue-white teapot and pomegranates; Madinah's green dome; a sapling in dry soil).
+- AT LEAST HALF of the shots show NO people at all: things, places, nature, light that carry the meaning.
+- Light colours and daylight (morning, noon, golden evening). Night only as a soft blue wash with warm lamps, never black.
+- Never a dark, gloomy, glossy, photographic or 3D look; never a dense full-frame background.
+
+Write each "prompt" in English, 40-65 words (the painter stops reading after that), in this order:
+ 1. framing: wide / medium / close-up of a thing (change it between neighbouring shots);
+ 2. the subject and the 2-5 things that carry the meaning, with their STATE (an empty bowl, a full dastarkhan, a broken jug);
+ 3. the place in a few words with 1-2 Uzbek details (tapchan, suzani, mud-brick courtyard, grape trellis, blue-tiled mosque);
+ 4. time of day and light;
+ 5. people only if really needed (see below), their exact simple pose;
+ 6. the main colours.
+Surfaces are plain, no letters anywhere: "plain walls", "a blank paper", "a phone with a dark screen", "a closed book".
+
+PEOPLE (owner 2026-12-09: no faces, no AI look):
+- A person is small in the frame, seen WHOLE from BEHIND or far away; never a face, never a face turned to the viewer,
+  never a portrait, never a close-up or half-figure of a person. Write "seen from behind" or "far away" for every person.
+- Simple, clear poses only: standing, walking away, sitting cross-legged seen from behind, kneeling on a prayer rug, raising both
+  open palms in dua seen from behind. Never lying, twisted, foreshortened or running figures; never feet toward the viewer.
+- At most 2 people in a picture (a row of worshippers seen from behind is fine). THE HERO is described only by his build and clothes
+  (never his face); copy that description word for word each time he appears.
+HANDS (owner 2026-12-09: old reels had 4 and 7 fingers — this must never happen again):
+- Prefer no hands at all. Otherwise hands are small, relaxed, in sleeves, or resting on knees.
+- A close-up of a hand ONLY when the words are about that exact hand action (eating with the right hand, giving sadaqa, open palms
+  in dua). Then write ONE hand only: "a single right hand of a child, coming from a long sleeve at the edge of the frame, reaching
+  to the near edge of the plate, palm down, five fingers together, simple and natural". Never two interacting hands, never a hand
+  holding a small thing (coins, pages, an hourglass, prayer beads), never a pointing finger, never fingers spread.
+- Every visible hand belongs to a whole arm; a program checker counts the fingers and throws the picture away if they are wrong.
+SIZES: doors, gates and windows fill their frames; every thing has its real size next to people and walls.
+
 Meaning rules:
-- Show the MEANING, not single words. Idioms by meaning ("ko'rpangga qarab oyoq uzat" = a man under a too short quilt).
-- Abstract ideas become a concrete everyday Uzbek situation that shows them (greed = a man staring at a neighbour's new car while his
-  own family waits; patience = a farmer watering a small sapling in dry soil).
-- A quoted WRONG view: show the person who holds it and where it leads, never as if it were right.
-- dua: a man with both open palms raised; prayer: men in a row on rugs; death: men carrying a covered bier, no body shown.
-- angels (farishta, malak): ONLY as a soft radiant column of light coming down from the sky, glowing brightness: no figure, no
-  wings, no face, no body inside the light.
-Decency (always): women only in long modest dress and hijab; never draw the Prophet, Allah or any holy person; never an angel figure;
-no alcohol, pigs, crosses, churches, idols, nudity; no written words anywhere (no signs, no papers with writing, no screens with text,
-no books with readable pages).
-Return ONLY JSON {"hero": "a full description: age, face shape, beard, hair, cap, every piece of clothing with colour and fabric",
+- Show the MEANING, not single words. Idioms by meaning ("ko'rpangga qarab oyoq uzat" = a too short quilt on a floor mattress).
+- Abstract ideas become a concrete everyday Uzbek thing or situation (greed = an overflowing dish beside an empty one; patience =
+  a small sapling in dry soil with a watering can; time = an hourglass on a windowsill).
+- A quoted WRONG view: show where it leads (a withered plant, a broken jug), never as if it were right.
+- dua: open palms raised, seen from behind, or an empty prayer rug; prayer: a row of men on rugs seen from behind; death: a simple
+  grave mound under a tree, no body.
+- angels (farishta, malak): ONLY as a soft column of light coming down from the sky: no figure, no wings, no face.
+THE PROPHET ﷺ, OTHER PROPHETS, THE COMPANIONS (absolute, overrides everything): never draw them, never any person or hand that
+stands for them, never a figure in a story about them (also not the child, the companion or anyone they speak to). When the words
+tell what the Prophet ﷺ or a companion did or said, show ONLY things and places: the food, the dastarkhan, the water jug, Madinah
+with the green dome, a mosque courtyard, a closed Quran on a stand, soft light. No people and no hands at all in such shots.
+Decency (always): women only in long modest dress and hijab, seen from behind; never draw Allah or any holy person; no alcohol,
+pigs, crosses, churches, idols, nudity; no written words anywhere.
+Return ONLY JSON {"hero": "build and clothes only, with colours and fabric (no face)",
  "shots": [{"k": shot number, "prompt": "..."}, ...]} for ALL the shots you are given."""
 
 
@@ -455,15 +458,44 @@ def unportrait(pr):
         pr = re.sub(r"\b(extreme )?close[- ]up( shot| portrait| view)?", "medium-wide shot", pr, flags=re.I)
         pr = re.sub(r"\bportrait\b", "scene", pr, flags=re.I)
     if person and "face small" not in pr:
-        pr = pr.rstrip(". ") + ". The people are small in the frame, seen whole from the side or from behind, faces not looking at the camera."
+        pr = pr.rstrip(". ") + ". The people are small in the frame, seen whole from behind or far away, no face visible."
     return pr
 
 
-CHECK_ART = ("You are a strict art director. Look at this painting for a short religious video. Answer ONLY JSON "
-             '{"ok": true|false, "problem": "short"}. ok=false if ANY of: a hand with fewer or more than five fingers, fused or melted fingers, '
-             "a hand or arm that does not connect to a body, a missing or extra limb, a broken or twisted body, a face that is melted; "
-             "a door/gate/window that does not fit its frame or arch, objects of impossible size or perspective; any letters or writing; "
-             "a person in a disrespectful or immodest look. Small style flaws are ok.")
+# owner 2026-12-09: a reel showed the Prophet's face. In a talk about the Prophet ﷺ or his companions no person and no hand is painted.
+SACRED_WORDS = ("payg'ambar", "paygambar", "payg‘ambar", "rasululloh", "rasulullah", "sallallohu", "alayhi vasallam", "alayhissalom", "nabiy",
+                "nabi ", "sahoba", "sahobi", "roziyallohu", "muhammad", "hadis", "hadith", "ummul mo'minin")
+PEOPLE_RX = (r"\b(man|men|woman|women|boy|boys|girl|girls|child|children|kid|kids|person|people|figure|figures|hero|father|mother|son|daughter|"
+             r"teacher|student|worshipper|worshippers|pilgrim|pilgrims|crowd|family|he|she|his|her|him|they|their|hand|hands|palm|palms|finger|fingers|arm|arms)\b")
+SACRED_SAFE = ["wide shot of the green dome and white minarets of the Prophet's Mosque in Madinah in soft morning light, large white courtyard umbrellas, empty courtyard, pale blue sky, light sand and green colours",
+               "close-up of a low wooden table with a ceramic bowl of plov, round non bread, a blue-white teapot and pomegranates on an embroidered cloth, warm morning light, empty room",
+               "medium shot of a closed Quran with a green cover on a carved wooden stand by an open window, soft morning light, a small clay lamp, plain light walls",
+               "wide shot of a quiet mosque courtyard with blue tiles and a fountain, morning light, doves on the stones, empty, light blue and sand colours",
+               "close-up of a clay water jug and a simple bowl on a woven mat by a mud-brick wall, soft noon light, warm earth colours"]
+
+
+def is_sacred(text):
+    t = " " + " ".join(str(text).lower().replace("’", "'").replace("ʻ", "'").split()) + " "
+    return any(w in t for w in SACRED_WORDS)
+
+
+def has_people(pr):
+    import re
+    return bool(re.search(PEOPLE_RX, str(pr), re.I))
+
+
+CHECK_ART = ("You are a very strict art director of a calm Islamic watercolor channel. Look closely at this painting. FIRST find every "
+             "visible hand and count its fingers one by one. Then answer ONLY JSON "
+             '{"hands": [{"where": "short", "fingers": n}], "ok": true|false, "problem": "short"}. ok=false if ANY of: '
+             "a hand with fewer or more than five fingers (a thumb counts as a finger; a fist or a hand in a sleeve is fine), fused, melted, "
+             "too long or bent-backwards fingers, two hands merged, a hand or arm that does not connect to a body, a missing or extra limb, "
+             "a broken or twisted body; a FACE whose eyes, nose or mouth are clearly drawn and visible (people must be seen from behind or "
+             "far away), a melted face; a door/gate/window that does not fit its frame, warped or melted buildings, objects of impossible "
+             "size or perspective; any letters or writing; a person in an immodest look; the picture does NOT look like a delicate "
+             "watercolor and ink sketch on white paper (photo, 3D render, glossy plastic, heavy dark full-frame painting); the obvious "
+             "AI look (plastic skin, garbled tiny details, nonsense ornaments).")
+CHECK_SACRED = (" THIS PICTURE IS FOR A TALK ABOUT THE PROPHET: ok=false also if ANY human figure, face, hand, arm or silhouette of a "
+                "person is visible anywhere, even tiny or far away.")
 
 
 def gh_vision(text, jpgs):
@@ -473,7 +505,7 @@ def gh_vision(text, jpgs):
         return None
     import base64
     content = [{"type": "text", "text": text + " Answer with JSON only."}] + [
-        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(open(p, "rb").read()).decode(), "detail": "low"}} for p in jpgs]
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(open(p, "rb").read()).decode(), "detail": "high"}} for p in jpgs]
     for m in ("openai/gpt-4.1-mini", "openai/gpt-4.1"):
         try:
             rq = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(
@@ -492,16 +524,31 @@ def gh_vision(text, jpgs):
     return None
 
 
-def check_art(jpg):
-    """owner 2026-12-09: a picture with broken hands or wrong sizes is painted again (free Gemini looks at it)"""
+def _art_verdict(d):
+    """trust the finger count more than the model's own ok"""
+    if not isinstance(d, dict):
+        return None
+    for h in d.get("hands") or []:
+        try:
+            if int(h.get("fingers")) not in (0, 5):  # 0 = a fist or a hand in a sleeve
+                d["ok"] = False
+                d["problem"] = d.get("problem") or f"hand with {h.get('fingers')} fingers"
+        except Exception:
+            pass
+    return d
+
+
+def check_art(jpg, sacred=False):
+    """owner 2026-12-09: a picture with broken hands, a face, wrong sizes or the AI look is painted again"""
     key = os.environ.get("GEMINI_API_KEY")
     if not jpg or not os.path.exists(jpg):
         return None
+    text = CHECK_ART + (CHECK_SACRED if sacred else "")
     if not key:
-        return gh_vision(CHECK_ART, [jpg])
+        return _art_verdict(gh_vision(text, [jpg]))
     import base64
     data = base64.b64encode(open(jpg, "rb").read()).decode()
-    body = json.dumps({"contents": [{"parts": [{"text": CHECK_ART}, {"inline_data": {"mime_type": "image/jpeg", "data": data}}]}],
+    body = json.dumps({"contents": [{"parts": [{"text": text}, {"inline_data": {"mime_type": "image/jpeg", "data": data}}]}],
                        "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}).encode()
     for m in ("gemini-flash-latest", "gemini-flash-lite-latest"):
         try:
@@ -509,37 +556,63 @@ def check_art(jpg):
                                          headers={"Content-Type": "application/json", "x-goog-api-key": key})
             with urllib.request.urlopen(req, timeout=60) as r:
                 d = json.loads(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"])
-            return d if isinstance(d, dict) else None
+            if isinstance(d, dict):
+                return _art_verdict(d)
         except Exception as e:
             print("art check", m, str(e)[:120], flush=True)
             time.sleep(3)
+    return _art_verdict(gh_vision(text, [jpg]))  # Gemini busy: the GitHub vision model looks instead
+
+
+def _check(jpg, sacred):
+    """two tries: the free vision models are sometimes busy"""
+    for k in range(2):
+        v = check_art(jpg, sacred)
+        time.sleep(4)  # free tier: a few requests a minute
+        if v is not None:
+            return v
+        time.sleep(20)
     return None
 
 
-def fix_art(items, got, out):
-    """look at every painting; repaint the broken ones (up to 2 more tries) with safer hands and sizes"""
-    import flux_art
-    fixed, left = 0, []
+def _things_only(prompt):
+    """the same meaning painted with things and places only (no people, no hands): the last chance for a picture that keeps breaking"""
+    r, _ = ask("Rewrite this picture description for a watercolor painter so that it shows the SAME meaning with things, food, places,"
+               " nature and light only — NO people, NO hands, NO figures. 40-65 words, English. Return ONLY JSON {\"prompt\": \"...\"}.\n\n" + prompt,
+               lambda x: isinstance(x, dict) and len(str(x.get("prompt", "")).split()) >= 25 and not has_people(x.get("prompt")), 1200)
+    return (r or {}).get("prompt") or SACRED_SAFE[len(prompt) % len(SACRED_SAFE)]
+
+
+def fix_art(items, got, out, sacred=False):
+    """owner 2026-12-09: every painting is looked at; a broken one (fingers, face, body, sizes, AI look) is painted again twice with
+    new seeds, then once with things only. A picture that still fails is thrown away (the reel is then stopped by the painted-share
+    check). A picture nobody could look at is reported, never trusted blindly."""
+    import flux_art, shutil
+    fixed, left, unchecked = 0, [], []
     for it in items:
         jpg = got.get(it["name"])
-        v = check_art(jpg) if jpg else None
-        time.sleep(4)  # free tier: a few requests a minute
-        if not v or v.get("ok", True):
+        if not jpg:
             continue
-        print(f"art check {it['name']}: {v.get('problem')}", flush=True)
-        for k in range(2):
-            safer = dict(it, prompt=it["prompt"] + " Hands small and relaxed or hidden in the sleeves, every hand on a whole arm, five fingers;"
-                         " doors and gates exactly fill their frame; everything in its true size.", seed=it.get("seed", 1) + 997 * (k + 1))
-            new = flux_art.generate([safer], out + "_fix")
+        v = _check(jpg, sacred)
+        if v is None:
+            unchecked.append(it["name"]); continue
+        if v.get("ok", False):
+            continue
+        print(f"art check {it['name']}: {v.get('problem')} {v.get('hands', '')}", flush=True)
+        for k in range(3):  # two new seeds, then the same meaning with things only
+            t = dict(it, seed=it.get("seed", 1) + 997 * (k + 1)) if k < 2 else dict(it, prompt=_things_only(it["prompt"]), seed=it.get("seed", 1) + 3001)
+            new = flux_art.generate([t], out + "_fix")
             if it["name"] in new:
-                w = check_art(new[it["name"]]); time.sleep(4)
-                if w is None or w.get("ok", True):
-                    import shutil
+                w = _check(new[it["name"]], sacred)
+                if w is not None and w.get("ok", False):
                     shutil.copy(new[it["name"]], jpg); fixed += 1; break
+                if w is not None:
+                    print(f"art check {it['name']} again: {w.get('problem')}", flush=True)
         else:
             left.append(it["name"])
-    print(f"art check: repainted {fixed}, still doubtful {len(left)}", flush=True)
-    return left
+            got.pop(it["name"], None)  # never show a broken picture
+    print(f"art check: repainted {fixed}, thrown away {len(left)}, not checked {len(unchecked)}", flush=True)
+    return left, unchecked
 
 
 def art_mode():
@@ -560,10 +633,14 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
                     + (f" || MUST SEE: {d.get('see')}" if d.get("see") and d.get("see") not in ("library", "literal", "variety") else "")
                     + (f" || ROLE: {ROLE_RU.get(rl, rl)}" if rl != "own_view" else ""))
     got, hero = {}, ""
+    sacred = is_sacred(speech)  # the talk is about the Prophet ﷺ or his companions: this whole reel has no people and no hands
+    plan["sacred"] = sacred
+    no_people = ("\n\nTHIS TALK IS ABOUT THE PROPHET ﷺ OR HIS COMPANIONS: in EVERY shot of this reel paint NO people, NO hands, NO figures"
+                 " at all — only things, food, places, nature and light that show the meaning.") if sacred else ""
     for c0 in range(0, len(rows), 10):
         part = rows[c0:c0 + 10]
-        keep = f"\n\nTHE HERO OF THIS REEL (copy word for word): {hero}" if hero else ""
-        r, mdl = ask(PAINTER_RULES + style_lessons() + owner_wishes() + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
+        keep = f"\n\nTHE HERO OF THIS REEL (copy word for word): {hero}" if hero and not sacred else ""
+        r, mdl = ask(PAINTER_RULES + style_lessons() + owner_wishes() + no_people + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
                      lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(part), 8000, strong=True)
         print(f"painter part {c0 // 10 + 1}: {mdl}, {len((r or {}).get('shots', []))} pictures", flush=True)
         if not r:
@@ -574,8 +651,25 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
                 k, pr = int(y["k"]), " ".join(str(y.get("prompt") or "").split())
             except Exception:
                 continue
-            if k in heads and len(pr.split()) >= 40:
+            if k in heads and len(pr.split()) >= 30:
                 got[k] = unportrait(pr)
+    if sacred:  # a person or a hand slipped in: ask once more for things only, else a safe still life
+        bad = [k for k, v in got.items() if has_people(v)]
+        if bad:
+            r, _ = ask(PAINTER_RULES + no_people + "\n\nRewrite these pictures WITHOUT any people, hands or figures (things and places only):\n"
+                       + "\n".join(f"{k}: WORDS: {full[k]['says']} || OLD: {got[k]}" for k in bad),
+                       lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list), 4000, strong=True)
+            for y in (r or {}).get("shots", []):
+                try:
+                    k, pr = int(y["k"]), " ".join(str(y.get("prompt") or "").split())
+                except Exception:
+                    continue
+                if k in bad and len(pr.split()) >= 25 and not has_people(pr):
+                    got[k] = pr
+            for n, k in enumerate(k for k in bad if has_people(got[k])):
+                got[k] = SACRED_SAFE[(k + n) % len(SACRED_SAFE)]
+        hero = ""
+        print(f"sacred talk: no people; {len(bad)} pictures rewritten", flush=True)
     plan["hero"] = hero
     last = ""
     for k, s in enumerate(full):
@@ -1120,7 +1214,7 @@ def paint(plan, shots, rid):
         os.makedirs(out, exist_ok=True)
         if os.path.exists(os.path.expanduser("~/.kaggle/kaggle.json")):  # the free Kaggle GPU paints them all (no daily picture limit)
             pj = f"/tmp/flux_{rid}.json"
-            json.dump([dict(it, prompt=f"{flux_art.STYLE} {it['prompt'].strip()}{flux_art.TAIL}") for it in items], open(pj, "w"))
+            json.dump([dict(it, prompt=flux_art.full(it["prompt"])) for it in items], open(pj, "w"))
             try:
                 subprocess.run(["bash", "kaggle/run.sh", "flux_gpu.py", pj], cwd=ROOT, timeout=150 * 60, env=dict(os.environ, KSLUG=rid))
                 for it in items:
@@ -1133,10 +1227,15 @@ def paint(plan, shots, rid):
         rest = [it for it in items if it["name"] not in got]
         if rest:  # what Kaggle did not paint: the Hugging Face painter
             got.update(flux_art.generate(rest, out))
+        unchecked = []
         try:
-            fix_art(items, got, out)
+            _, unchecked = fix_art(items, got, out, bool(plan.get("sacred")))
         except Exception as e:
             print("art check failed:", str(e)[:200], flush=True)
+            unchecked = [it["name"] for it in items]
+        if unchecked:  # owner 2026-12-09: no picture goes out unseen by the checker
+            plan.setdefault("quality_flags", []).append(f"fallback-like: art not checked: {len(unchecked)} of {len(items)} pictures (vision models busy)")
+            json.dump(plan, open(paths(f"src_{rid}.mp4")[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         art = {v: got[f"p{k:02d}"] for k, v in enumerate(vis) if f"p{k:02d}" in got}
         heads = [s for s in shots if not s.get("continues")]
         bare = [s for s in heads if not s.get("visual") or s["visual"] not in art]
@@ -1209,7 +1308,7 @@ def art_shot(jpg, name, i, s):
     im = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_LANCZOS4)
     y, x = (im.shape[0] - SH) // 2, (im.shape[1] - SW) // 2
     im = im[y:y + SH, x:x + SW]
-    im = np.clip(cv2.addWeighted(im, 1.35, cv2.GaussianBlur(im, (0, 0), 2.2), -0.35, 0), 0, 255).astype(np.uint8)
+    im = np.clip(cv2.addWeighted(im, 1.12, cv2.GaussianBlur(im, (0, 0), 2.2), -0.12, 0), 0, 255).astype(np.uint8)  # watercolor: only a light sharpen
     os.makedirs("l25", exist_ok=True)
     png = f"l25/{name}_art.png"
     cv2.imwrite(png, im)
@@ -1217,6 +1316,7 @@ def art_shot(jpg, name, i, s):
     if s.get("continues") and not s.get("fresh"):  # second half of a long phrase: a closer view of the same painting
         zoom, focus = (1.38, 1.5), (.5, .45)
     kind, n = ART_AIR.get(s.get("palette"), ["dust", 24])
+    n = min(n, 10)  # owner 2026-12-09: a calm paper page, only a few drifting specks
     return {"start": float(s["start"]), "move": mv, "layers": [{"png": png, "depth": 1.0}], "screen_particles": [[kind, n, [0, 100, 1080, 1500]]],
             "cam": {"zoom": list(zoom), "focus": list(focus)}}
 
@@ -1230,7 +1330,7 @@ def settings():
 
 def art_style():
     try:
-        return json.load(open(os.path.join(ROOT, "data/state.json"), encoding="utf-8")).get("art_style") or "bashar"
+        return json.load(open(os.path.join(ROOT, "data/state.json"), encoding="utf-8")).get("art_style") or "watercolor"
     except Exception:
         return "uzbek"
 
