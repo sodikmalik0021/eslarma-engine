@@ -475,7 +475,7 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
     for c0 in range(0, len(rows), 10):
         part = rows[c0:c0 + 10]
         keep = f"\n\nTHE HERO OF THIS REEL (copy word for word): {hero}" if hero else ""
-        r, mdl = ask(PAINTER_RULES + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
+        r, mdl = ask(PAINTER_RULES + owner_wishes() + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
                      lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(part), 8000, strong=True)
         print(f"painter part {c0 // 10 + 1}: {mdl}, {len((r or {}).get('shots', []))} pictures", flush=True)
         if not r:
@@ -584,7 +584,8 @@ def house_rules():
 def owner_wishes():
     try:
         n = json.load(open(os.path.join(ROOT, "data/state.json"), encoding="utf-8")).get("wishes") or []
-        return "\nThe owner's wishes about the pictures: " + " | ".join(str(x)[:200] for x in n[-6:]) if n else ""
+        return ("\n\nTHE OWNER'S CORRECTIONS FOR THE PICTURES (he is the boss of the design; obey every one in every picture, they override"
+                " anything above; they may be in Russian): " + " | ".join(str(x)[:600] for x in n[-20:])) if n else ""
     except Exception:
         return ""
 
