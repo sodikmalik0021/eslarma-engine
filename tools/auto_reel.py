@@ -466,11 +466,34 @@ CHECK_ART = ("You are a strict art director. Look at this painting for a short r
              "a person in a disrespectful or immodest look. Small style flaws are ok.")
 
 
+def gh_vision(text, jpgs):
+    """free vision model of GitHub Models (the job's own token, permission models: read) when there is no Gemini key"""
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not tok:
+        return None
+    import base64
+    content = [{"type": "text", "text": text + " Answer with JSON only."}] + [
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(open(p, "rb").read()).decode(), "detail": "low"}} for p in jpgs]
+    for m in ("openai/gpt-4.1-mini", "openai/gpt-4.1"):
+        try:
+            rq = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(
+                {"model": m, "messages": [{"role": "user", "content": content}], "temperature": 0, "response_format": {"type": "json_object"}}).encode(),
+                headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+            with urllib.request.urlopen(rq, timeout=90) as r:
+                return json.loads(json.loads(r.read())["choices"][0]["message"]["content"])
+        except Exception as e:
+            print("gh vision", m, str(e)[:150], flush=True)
+            time.sleep(5)
+    return None
+
+
 def check_art(jpg):
     """owner 2026-12-09: a picture with broken hands or wrong sizes is painted again (free Gemini looks at it)"""
     key = os.environ.get("GEMINI_API_KEY")
-    if not key or not os.path.exists(jpg):
+    if not jpg or not os.path.exists(jpg):
         return None
+    if not key:
+        return gh_vision(CHECK_ART, [jpg])
     import base64
     data = base64.b64encode(open(jpg, "rb").read()).decode()
     body = json.dumps({"contents": [{"parts": [{"text": CHECK_ART}, {"inline_data": {"mime_type": "image/jpeg", "data": data}}]}],
