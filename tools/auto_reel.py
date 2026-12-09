@@ -480,7 +480,12 @@ def gh_vision(text, jpgs):
                 {"model": m, "messages": [{"role": "user", "content": content}], "temperature": 0, "response_format": {"type": "json_object"}}).encode(),
                 headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
             with urllib.request.urlopen(rq, timeout=90) as r:
-                return json.loads(json.loads(r.read())["choices"][0]["message"]["content"])
+                raw = r.read().decode("utf-8", "replace")
+            try:
+                txt = json.loads(raw)["choices"][0]["message"]["content"]
+            except Exception:
+                print("gh vision answer:", raw[:300], flush=True); raise
+            return json.loads(txt[txt.find("{"): txt.rfind("}") + 1])
         except Exception as e:
             print("gh vision", m, str(e)[:150], flush=True)
             time.sleep(5)
