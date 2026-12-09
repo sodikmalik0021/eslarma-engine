@@ -77,7 +77,7 @@ def strategist(q, st):
     """reads the views of every kind of reel and decides which zikr-slot reels to make more often"""
     v = views_by_kind(q)
     med = {k: statistics.median(x) for k, x in v.items() if len(x) >= 3}
-    zk = {k: m for k, m in med.items() if k in ("zikr", "names", "quiz", "land")}
+    zk = {k: m for k, m in med.items() if k in ("zikr", "names", "land")}  # quizzes stopped by the owner 2026-12-09
     plan = {"at": NOW.isoformat(timespec="seconds"), "median_views": med, "counts": {k: len(x) for k, x in v.items()}}
     if len(zk) >= 2:
         best = max(zk, key=zk.get)
