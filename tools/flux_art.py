@@ -45,6 +45,24 @@ def one(prompt, seed, path):
             return path
         except Exception as e:
             last = e
+    try:  # owner 2026-12-09: when Kaggle and Hugging Face are both busy, a third free FLUX painter, so a reel is never left without pictures
+        import urllib.parse, urllib.error, io
+        from PIL import Image
+        q = urllib.parse.quote(full[:1800])
+        for k in range(3):  # free use: one picture every 45 seconds
+            try:
+                raw = _req(f"https://image.pollinations.ai/prompt/{q}?width={W}&height={H}&seed={int(seed) % 2147483647}&model=flux&nologo=true&private=true", timeout=180).read()
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 402 or k == 2:
+                    raise
+                time.sleep(47)
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+        if im.size[0] >= 500:
+            im.save(path, quality=94)
+            return path
+    except Exception as e:
+        last = e
     raise last or Limit("no painter")
 
 
