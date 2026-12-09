@@ -850,7 +850,7 @@ def style_lessons():
     """lessons from stronger channels (tools/style_scout.py, weekly)"""
     try:
         L = json.load(open(os.path.join(ROOT, "growth/style_lessons.json"), encoding="utf-8")).get("lessons") or []
-        return ("\n\nLESSONS FROM MUCH STRONGER CHANNELS (follow them): " + " | ".join(L[:12])) if L else ""
+        return ("\n\nLESSONS FROM MUCH STRONGER CHANNELS (they get 300k-1M views, we get ~100: follow them, also in drawing style, colours and composition; only the rules about faces, hands and the Prophet above never change): " + " | ".join(L[:12])) if L else ""
     except Exception:
         return ""
 

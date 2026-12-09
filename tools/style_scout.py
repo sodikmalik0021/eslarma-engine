@@ -13,8 +13,7 @@ G = lambda p: os.path.join(ROOT, "growth", p)
 KEY = os.environ.get("GEMINI_API_KEY", "")
 ASK = ("You are the art director of @eslarma.uz, an Uzbek Islamic Instagram channel: short reels of a teacher's talk with AI paintings. "
        "You study the best ANIMATED reels of the whole world, any topic and any country, not only Islamic ones "
-       "(house style fixed by the owner on 2026-12-09: delicate watercolor and ink sketches on white paper, no faces; never suggest another "
-       "drawing style, only lessons about meaning, composition, variety, pacing and hooks) that should show the meaning of the words. The FIRST images are frames of a much more successful animated reel "
+       "(owner 2026-12-09: our goal is VIEWS - competitors get 300 000 to 1 000 000 views, we get about 100 a day. Our style now: watercolor and ink sketches on white paper. If the competitors' drawing style, colours, motion, pacing or hooks are stronger, say exactly what to change in OUR style so we do not fall behind - style lessons are welcome. Never break: no faces, no Prophet or companions drawn) that should show the meaning of the words. The FIRST images are frames of a much more successful animated reel "
        "({views} views). The LAST images (if any) are our own recent covers. Study the competitor: art style, how people, faces and HANDS "
        "are drawn (and how they avoid broken hands), composition and camera, sizes and perspective, colours and light, what moves, "
        "how the picture shows the words, captions on the screen. Return ONLY JSON {\"lessons\": [5 to 7 short, concrete rules in English "
