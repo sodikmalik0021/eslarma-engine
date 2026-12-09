@@ -86,10 +86,10 @@ def ask(prompt, check, num_predict=2500, strong=False):
             return r, m
     except Exception:
         pass
-    return ask_free(prompt, check, num_predict)
+    return ask_free(prompt, check, num_predict, strong)
 
 
-def ask_free(prompt, check, num_predict=2500):
+def ask_free(prompt, check, num_predict=2500, strong=False):
     """Gemini first if it answers (much stronger), else the local model twice. Returns (result, model) or (None, None)."""
     if os.environ.get("GEMINI_API_KEY"):
         try:  # free tier is overloaded in bursts (run 45250587695: 503 in plan, answered 20 min later in QA) -> 2 rounds
@@ -99,6 +99,13 @@ def ask_free(prompt, check, num_predict=2500):
             print("gemini: bad shape", str(res)[:200])
         except BaseException as e:  # gemini() raises SystemExit
             print("gemini failed:", str(e)[:200])
+    if strong:  # owner 2026-12-09: the director's thinking never falls to the weak local model while GitHub's gpt-4.1 answers
+        try:
+            res, m = gh_text(prompt)
+            if res is not None and check(res):
+                return res, m
+        except Exception as e:
+            print("github model failed:", str(e)[:200])
     if os.environ.get("USE_LOCAL_LLM", "1") == "1":
         for temp in (0.3, 0.15):
             try:
@@ -563,6 +570,25 @@ def _art_verdict(d):
         except Exception:
             pass
     return d
+
+
+def gh_text(text, models=("openai/gpt-4.1", "openai/gpt-4.1-mini")):
+    """free text model of GitHub Models: the strong judge when Gemini does not answer (owner 2026-12-09: no weak local judge)"""
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not tok:
+        return None, None
+    for m in models:
+        try:
+            rq = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(
+                {"model": m, "messages": [{"role": "user", "content": text + " Answer with JSON only."}], "temperature": 0.1,
+                 "response_format": {"type": "json_object"}}).encode(), headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+            with urllib.request.urlopen(rq, timeout=120) as r:
+                txt = json.loads(r.read().decode("utf-8", "replace"))["choices"][0]["message"]["content"]
+            return json.loads(txt[txt.find("{"): txt.rfind("}") + 1]), "github:" + m
+        except Exception as e:
+            print("gh text", m, str(e)[:150], flush=True)
+            time.sleep(5)
+    return None, None
 
 
 def check_art(jpg, sacred=False):

@@ -62,6 +62,24 @@ Rasululloh, sallallohu alayhi vasallam) or his companions, ANY person, hand or f
 Publishing a bad reel hurts the account more than skipping a day."""
 
 
+def gh_vision_model(text, img, model):
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not tok:
+        return None
+    content = [{"type": "text", "text": text + " Answer with JSON only."},
+               {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(open(img, "rb").read()).decode(), "detail": "high"}}]
+    rq = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(
+        {"model": model, "messages": [{"role": "user", "content": content}], "temperature": 0.1, "response_format": {"type": "json_object"}}).encode(),
+        headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(rq, timeout=150) as r:
+            txt = json.loads(r.read().decode("utf-8", "replace"))["choices"][0]["message"]["content"]
+        return json.loads(txt[txt.find("{"): txt.rfind("}") + 1])
+    except Exception as e:
+        print("github reviewer", model, str(e)[:150])
+        return None
+
+
 def review(img_path):
     b64 = base64.b64encode(open(img_path, "rb").read()).decode()
     key = os.environ.get("GEMINI_API_KEY")
@@ -84,6 +102,13 @@ def review(img_path):
                     print("reviewer failed", m, str(e)[:150])
             if attempt < 2:
                 time.sleep(75)
+    try:  # owner 2026-12-09: before the weak local model, the free GitHub vision model (gpt-4.1) judges the reel
+        for m in ("openai/gpt-4.1", "openai/gpt-4.1-mini"):
+            d = gh_vision_model(REVIEW, img_path, m)
+            if isinstance(d, dict) and isinstance(d.get("words_match"), dict):
+                return d, "github:" + m
+    except Exception as e:
+        print("github reviewer failed", str(e)[:150])
     try:
         model = os.environ.get("LOCAL_MODEL", "gemma3:4b")
         body = json.dumps({"model": model, "prompt": REVIEW, "images": [b64], "format": "json", "stream": False,
@@ -103,12 +128,12 @@ Return ONLY JSON {"bad": [indexes of lines that are not correct standard Uzbek],
 
 
 def sub_review(subs):
-    """Strong model only (Gemini non-lite). None = nobody answered -> point 7 fails."""
+    """Strong model only (Gemini non-lite, then GitHub gpt-4.1). None = nobody answered -> point 7 fails."""
     key = os.environ.get("GEMINI_API_KEY")
-    if not key:
-        return None
-    from auto_reel import MODELS
     text = "\n".join(f"{k}: {v}" for k, v in sorted(subs.items(), key=lambda x: int(x[0])))
+    if not key:
+        return _gh_subs(text)
+    from auto_reel import MODELS
     body = json.dumps({"contents": [{"parts": [{"text": SUBS + "\n\n" + text}]}],
                        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}}).encode()
     import time
@@ -124,6 +149,19 @@ def sub_review(subs):
             except Exception as e:
                 print("subtitle reviewer failed", m, str(e)[:120])
         time.sleep(75)
+    return _gh_subs(text)
+
+
+def _gh_subs(text):
+    """owner 2026-12-09: reels were stopped only because no strong editor answered; the free GitHub gpt-4.1 reads the subtitles too"""
+    try:
+        from auto_reel import gh_text
+        d, m = gh_text(SUBS + "\n\n" + text)
+        if isinstance(d, dict) and isinstance(d.get("bad"), list):
+            print("subtitle reviewer:", m)
+            return d
+    except Exception as e:
+        print("github subtitle reviewer failed", str(e)[:150])
     return None
 
 
