@@ -289,7 +289,7 @@ PIC_RULES = """You are the art director of eslarma.uz reels (Uzbek Islamic talks
 exactly what the speaker says in that phrase, in the context of the whole speech. The viewer must see the spoken words.
 - Concrete things named in the phrase are painted literally (pul -> gold coins, daraxt -> tree, uy -> house, yomg'ir -> rain, masjid -> mosque).
 - Abstract ideas become ONE clear symbolic object or place that means the same (sabr -> small sapling in dry soil, umr -> hourglass, gunoh -> dark thorns).
-- People only small and seen from behind or far away (an Uzbek man in a chapan and white skullcap, women in long hijab), never a face; in a talk about the Prophet or his companions no people at all.
+- People may be drawn (an Uzbek man in a chapan and white skullcap, women in long hijab), but the face never: turned away or hidden; in a talk about the Prophet no people at all.
 - Uzbek setting: clay houses, courtyards with grape vines, blue-tiled domes, bazaars, teapots and piyola, plov, ikat fabric, Rishtan pottery.
 - Show a calm WIDE scene that contains the object (street, courtyard, room, road, landscape), like a page of an animated storybook, not a macro close-up.
 - No text, letters, books with pages, screens, crosses or churches. 8-25 English words per picture, one subject, simple.
@@ -410,7 +410,7 @@ a delicate watercolor and ink sketch on white paper — ONE clear subject in the
 the edges fade into the paper. Viewers must not be able to tell it was made by AI. So every picture is simple, calm and natural:
 - ONE subject, 2-5 concrete things, nothing crowded. A still life or a place is often the most beautiful answer
   (a dastarkhan with plov, round non bread, a blue-white teapot and pomegranates; Madinah's green dome; a sapling in dry soil).
-- AT LEAST HALF of the shots show NO people at all: things, places, nature, light that carry the meaning.
+- Mix pictures with people and pictures of only things, places, nature and light.
 - Light colours and daylight (morning, noon, golden evening). Night only as a soft blue wash with warm lamps, never black.
 - Never a dark, gloomy, glossy, photographic or 3D look; never a dense full-frame background.
 
@@ -423,19 +423,16 @@ Write each "prompt" in English, 40-65 words (the painter stops reading after tha
  6. the main colours.
 Surfaces are plain, no letters anywhere: "plain walls", "a blank paper", "a phone with a dark screen", "a closed book".
 
-PEOPLE (owner 2026-12-09: no faces, no AI look):
-- A person is small in the frame, seen WHOLE from BEHIND or far away; never a face, never a face turned to the viewer,
-  never a portrait, never a close-up or half-figure of a person. Write "seen from behind" or "far away" for every person.
-- Simple, clear poses only: standing, walking away, sitting cross-legged seen from behind, kneeling on a prayer rug, raising both
-  open palms in dua seen from behind. Never lying, twisted, foreshortened or running figures; never feet toward the viewer.
-- At most 2 people in a picture (a row of worshippers seen from behind is fine). THE HERO is described only by his build and clothes
-  (never his face); copy that description word for word each time he appears.
-HANDS (owner 2026-12-09: old reels had 4 and 7 fingers — this must never happen again):
-- Prefer no hands at all. Otherwise hands are small, relaxed, in sleeves, or resting on knees.
-- A close-up of a hand ONLY when the words are about that exact hand action (eating with the right hand, giving sadaqa, open palms
-  in dua). Then write ONE hand only: "a single right hand of a child, coming from a long sleeve at the edge of the frame, reaching
-  to the near edge of the plate, palm down, five fingers together, simple and natural". Never two interacting hands, never a hand
-  holding a small thing (coins, pages, an hourglass, prayer beads), never a pointing finger, never fingers spread.
+PEOPLE (owner 2026-12-10: "do not draw the face, the rest of the body may be drawn"):
+- People may be shown whole, at any distance, doing what the words say (walking, eating, working, praying, carrying, giving).
+- The FACE is NEVER drawn: the person is turned away, seen from behind or three-quarter back, or the face is hidden by the angle,
+  a shadow or the edge of the frame. No eyes, nose or mouth anywhere. Write "face turned away, not visible" for every person.
+- Simple, clear poses; never twisted, foreshortened bodies or feet toward the viewer. At most 3 people in a picture.
+  THE HERO is described by his build and clothes only (never his face); copy that description word for word each time.
+- The companions (sahoba) may be drawn like any person: faceless, modest, in clothes of their time.
+HANDS (owner 2026-12-09: old reels had 4 and 7 fingers - this must never happen again):
+- Hands may be drawn, simple and natural: write what each visible hand does. Avoid fingers spread or interlaced, a pointing
+  finger, and hands holding tiny things (coins, pages, prayer beads) - show such things lying nearby instead.
 - Every visible hand belongs to a whole arm; a program checker counts the fingers and throws the picture away if they are wrong.
 SIZES: doors, gates and windows fill their frames; every thing has its real size next to people and walls.
 
@@ -447,11 +444,11 @@ Meaning rules:
 - dua: open palms raised, seen from behind, or an empty prayer rug; prayer: a row of men on rugs seen from behind; death: a simple
   grave mound under a tree, no body.
 - angels (farishta, malak): ONLY as a soft column of light coming down from the sky: no figure, no wings, no face.
-THE PROPHET ﷺ, OTHER PROPHETS, THE COMPANIONS (absolute, overrides everything): never draw them, never any person or hand that
-stands for them, never a figure in a story about them (also not the child, the companion or anyone they speak to). When the words
-tell what the Prophet ﷺ or a companion did or said, show ONLY things and places: the food, the dastarkhan, the water jug, Madinah
-with the green dome, a mosque courtyard, a closed Quran on a stand, soft light. No people and no hands at all in such shots.
-Decency (always): women only in long modest dress and hijab, seen from behind; never draw Allah or any holy person; no alcohol,
+THE PROPHET ﷺ AND THE OTHER PROPHETS (absolute, overrides everything): never draw them, never any person, figure or hand that
+stands for them. When the words tell what the Prophet ﷺ did or said, show ONLY things and places: the food, the dastarkhan, the
+water jug, Madinah with the green dome, a mosque courtyard, a closed Quran on a stand, soft light. In a talk about the Prophet ﷺ no
+person is drawn at all, because any man in such a picture is taken for him.
+Decency (always): women only in long modest dress and hijab, face never drawn; never draw Allah or any holy person; no alcohol,
 pigs, crosses, churches, idols, nudity; no written words anywhere.
 Return ONLY JSON {"hero": "build and clothes only, with colours and fabric (no face)",
  "shots": [{"k": shot number, "prompt": "..."}, ...]} for ALL the shots you are given."""
@@ -466,13 +463,13 @@ def unportrait(pr):
         pr = re.sub(r"\b(extreme )?close[- ]up( shot| portrait| view)?", "medium-wide shot", pr, flags=re.I)
         pr = re.sub(r"\bportrait\b", "scene", pr, flags=re.I)
     if person and "face small" not in pr:
-        pr = pr.rstrip(". ") + ". The people are small in the frame, seen whole from behind or far away, no face visible."
+        pr = pr.rstrip(". ") + ". The faces are not drawn: every person is turned away, the face not visible."
     return pr
 
 
-# owner 2026-12-09: a reel showed the Prophet's face. In a talk about the Prophet ﷺ or his companions no person and no hand is painted.
+# owner 2026-12-09: a reel showed the Prophet's face. In a talk about the Prophet ﷺ no person and no hand is painted (companions: allowed, faceless, 2026-12-10).
 SACRED_WORDS = ("payg'ambar", "paygambar", "payg‘ambar", "rasululloh", "rasulullah", "sallallohu", "alayhi vasallam", "alayhissalom", "nabiy",
-                "nabi ", "sahoba", "sahobi", "roziyallohu", "muhammad", "hadis", "hadith", "ummul mo'minin")
+                "nabi ", "muhammad", "hadis", "hadith")
 PEOPLE_RX = (r"\b(man|men|woman|women|boy|boys|girl|girls|child|children|kid|kids|person|people|figure|figures|hero|father|mother|son|daughter|"
              r"teacher|student|worshipper|worshippers|pilgrim|pilgrims|crowd|family|he|she|his|her|him|they|their|hand|hands|palm|palms|finger|fingers|arm|arms)\b")
 SACRED_SAFE = ["wide shot of the green dome and white minarets of the Prophet's Mosque in Madinah in soft morning light, large white courtyard umbrellas, empty courtyard, pale blue sky, light sand and green colours",
@@ -524,8 +521,7 @@ CHECK_ART = ("You are a very strict art director of a calm Islamic watercolor ch
              '{"hands": [{"where": "short", "fingers": n}], "ok": true|false, "problem": "short"}. ok=false if ANY of: '
              "a hand with fewer or more than five fingers (a thumb counts as a finger; a fist or a hand in a sleeve is fine), fused, melted, "
              "too long or bent-backwards fingers, two hands merged, a hand or arm that does not connect to a body, a missing or extra limb, "
-             "a broken or twisted body; a FACE whose eyes, nose or mouth are clearly drawn and visible (people must be seen from behind or "
-             "far away), a melted face; a door/gate/window that does not fit its frame, warped or melted buildings, objects of impossible "
+             "a broken or twisted body; a FACE whose eyes, nose or mouth are drawn (faces must be turned away or hidden), a melted face; a door/gate/window that does not fit its frame, warped or melted buildings, objects of impossible "
              "size or perspective; any letters or writing; a person in an immodest look; the picture does NOT look like a delicate "
              "watercolor and ink sketch on white paper (photo, 3D render, glossy plastic, heavy dark full-frame painting); the obvious "
              "AI look (plastic skin, garbled tiny details, nonsense ornaments).")
@@ -689,7 +685,7 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
     got, hero = {}, ""
     sacred = is_sacred(speech)  # the talk is about the Prophet ﷺ or his companions: this whole reel has no people and no hands
     plan["sacred"] = sacred
-    no_people = ("\n\nTHIS TALK IS ABOUT THE PROPHET ﷺ OR HIS COMPANIONS: in EVERY shot of this reel paint NO people, NO hands, NO figures"
+    no_people = ("\n\nTHIS TALK IS ABOUT THE PROPHET ﷺ: in EVERY shot of this reel paint NO people, NO hands, NO figures"
                  " at all — only things, food, places, nature and light that show the meaning.") if sacred else ""
     worn = worn_places(plan["rid"]) if plan.get("rid") else []
     variety = ("\n\nVARIETY (owner 2026-12-09: the reels looked the same): every shot is a DIFFERENT subject in a DIFFERENT place —"

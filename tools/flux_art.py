@@ -12,7 +12,7 @@ STYLE = ("Delicate hand-painted watercolor and fine black ink sketch on white te
          "in light airy colors, lots of empty white paper around the subject, the painting fades softly into the white paper at the edges "
          "like a sketchbook page, calm warm natural light, made by a skilled human illustrator, vertical composition. Uzbek men wear a small "
          "square black-and-white embroidered doppi skullcap, never a baseball cap.")
-TAIL = (" Any people are small in the frame and seen from behind or far away, no face visible. Hands simple and natural, "
+TAIL = (" No face is ever drawn: every person is turned away, no eyes, nose or mouth visible. Hands simple and natural, "
         "every hand on a whole arm with exactly five fingers. No text, no letters, no words, no signature, no watermark, no logo.")
 MAX_WORDS = 65  # the scene part; longer prompts push the tail rules past FLUX's 256-token limit
 

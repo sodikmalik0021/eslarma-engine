@@ -52,13 +52,13 @@ the paper). The image is a contact sheet: one frame per shot; under each frame: 
 shot. Judge ONLY what you see. Return ONLY JSON:
 {"words_match": {"ok": bool, "bad_shots": [int], "note": str},      # each picture clearly shows what the words say
  "recognizable": {"ok": bool, "bad_shots": [int], "note": str},     # every object instantly recognizable at phone size
- "people": {"ok": bool, "bad_shots": [int], "note": str},           # people only small, from behind or far; NO visible face; every hand has five fingers; no broken bodies
+ "people": {"ok": bool, "bad_shots": [int], "note": str},           # NO face drawn (no eyes/nose/mouth); every hand has five fingers; no broken bodies
  "style": {"ok": bool, "bad_shots": [int], "note": str},            # every frame the same watercolor-sketch-on-white-paper look; no photo, 3D, glossy or obvious AI look
  "perspective": {"ok": bool, "bad_shots": [int], "note": str},   # sizes plausible, nothing cut off or floating
  "score": int}                                                       # 1-10 overall; 7+ = good enough to publish
 White paper around the subject is the style, not an empty frame. Be strict: a random object unrelated to the words, a visible
 face, a hand with a wrong number of fingers, a melted or broken drawing is NOT ok. If the words are about the Prophet (Payg'ambar,
-Rasululloh, sallallohu alayhi vasallam) or his companions, ANY person, hand or figure in those frames makes "people" NOT ok.
+Rasululloh, sallallohu alayhi vasallam), ANY person, hand or figure in those frames makes "people" NOT ok.
 Publishing a bad reel hurts the account more than skipping a day."""
 
 
