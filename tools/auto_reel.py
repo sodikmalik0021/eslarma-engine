@@ -474,6 +474,33 @@ SACRED_SAFE = ["wide shot of the green dome and white minarets of the Prophet's 
                "close-up of a clay water jug and a simple bowl on a woven mat by a mud-brick wall, soft noon light, warm earth colours"]
 
 
+# owner 2026-12-09: "few pictures, the same ones in every reel" — the places/subjects the painter keeps returning to
+PLACES = {"courtyard": ("courtyard", "hovli"), "mud-brick / clay house": ("mud-brick", "mud brick", "clay house", "clay wall", "mud wall"),
+          "grape trellis": ("grape trellis", "grape vine", "trellis"), "dastarkhan / low table": ("dastarkhan", "tapchan", "low table", "low wooden table"),
+          "wooden table": ("wooden table", "rustic table", "rustic wooden"), "dusty / desert road": ("dusty road", "desert road", "dirt road", "dusty street", "desert"),
+          "village street": ("village street", "village road", "poplar"), "bazaar / market": ("bazaar", "market"), "mosque": ("mosque", "mihrab", "minaret"),
+          "field / farm": ("field", "plough", "wheat"), "orchard / garden": ("orchard", "garden"), "hills / mountain": ("hill", "mountain"),
+          "room interior": ("interior", "room", "kitchen"), "city gate / walled city": ("city gate", "walled city", "gate"), "night sky": ("starry", "night sky", "moon")}
+
+
+def places_of(v):
+    import re
+    v = str(v).lower()
+    return [k for k, ws in PLACES.items() if any(re.search(r"\b" + re.escape(w) + r"s?\b", v) for w in ws)]
+
+
+def worn_places(rid, n=5):
+    """places used in many shots of the last reels: the painter must choose others"""
+    import collections
+    try:
+        _, vis = recent_art(rid, n)
+    except Exception:
+        return []
+    c = collections.Counter(p for v in vis for p in set(places_of(v)))
+    lim = max(4, 0.12 * max(1, len(vis)))
+    return [p for p, k in c.most_common() if k >= lim][:8]
+
+
 def is_sacred(text):
     t = " " + " ".join(str(text).lower().replace("’", "'").replace("ʻ", "'").split()) + " "
     return any(w in t for w in SACRED_WORDS)
@@ -637,10 +664,15 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
     plan["sacred"] = sacred
     no_people = ("\n\nTHIS TALK IS ABOUT THE PROPHET ﷺ OR HIS COMPANIONS: in EVERY shot of this reel paint NO people, NO hands, NO figures"
                  " at all — only things, food, places, nature and light that show the meaning.") if sacred else ""
+    worn = worn_places(plan["rid"]) if plan.get("rid") else []
+    variety = ("\n\nVARIETY (owner 2026-12-09: the reels looked the same): every shot is a DIFFERENT subject in a DIFFERENT place —"
+               " the same place at most twice in this reel and never in two neighbouring shots; mix still lifes, nature, buildings,"
+               " workshops, roads, water, sky, seasons. Think of a fresh picture for these exact words, not a usual one."
+               + (f" USED TOO OFTEN in the last reels, choose other places and subjects: {', '.join(worn)}." if worn else ""))
     for c0 in range(0, len(rows), 10):
         part = rows[c0:c0 + 10]
         keep = f"\n\nTHE HERO OF THIS REEL (copy word for word): {hero}" if hero and not sacred else ""
-        r, mdl = ask(PAINTER_RULES + style_lessons() + owner_wishes() + no_people + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
+        r, mdl = ask(PAINTER_RULES + style_lessons() + owner_wishes() + no_people + keep + variety + f"\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
                      lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(part), 8000, strong=True)
         print(f"painter part {c0 // 10 + 1}: {mdl}, {len((r or {}).get('shots', []))} pictures", flush=True)
         if not r:
@@ -670,6 +702,29 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
                 got[k] = SACRED_SAFE[(k + n) % len(SACRED_SAFE)]
         hero = ""
         print(f"sacred talk: no people; {len(bad)} pictures rewritten", flush=True)
+    order = sorted(got)  # one place in too many shots (or in two neighbouring ones): those shots get another place
+    seen, again = {}, []
+    for n, k in enumerate(order):
+        pl = places_of(got[k])
+        prev = places_of(got[order[n - 1]]) if n else []
+        if any(seen.get(p, 0) >= 2 for p in pl) or (n and set(pl) & set(prev)):
+            again.append(k)
+        for p in pl:
+            seen[p] = seen.get(p, 0) + 1
+    if again:
+        r, _ = ask(PAINTER_RULES + no_people + variety + "\n\nThese pictures repeat a place already used in this reel. Rewrite each with the SAME"
+                   " meaning in a DIFFERENT place or as a still life of things. Places already used: " + ", ".join(sorted(seen)) + "\n"
+                   + "\n".join(f"{k}: WORDS: {full[k]['says']} || OLD: {got[k]}" for k in again),
+                   lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list), 6000, strong=True)
+        n_new = 0
+        for y in (r or {}).get("shots", []):
+            try:
+                k, pr = int(y["k"]), " ".join(str(y.get("prompt") or "").split())
+            except Exception:
+                continue
+            if k in again and len(pr.split()) >= 25 and not (sacred and has_people(pr)):
+                got[k] = unportrait(pr); n_new += 1
+        print(f"variety: {len(again)} pictures repeated a place, {n_new} rewritten", flush=True)
     plan["hero"] = hero
     last = ""
     for k, s in enumerate(full):
@@ -688,7 +743,8 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
 DIRECTOR_RULES = """You are the director of eslarma.uz reels and you work exactly like the human director who made the best reel
 (0018 "Hali emas — hech qachonmi?", 1600 views). His method:
 1. Understand the whole talk (see SPEECH ANALYSIS) and choose ONE WORLD that carries it (e.g. a traveller with his camel on the desert road
-   to a walled city; a village orchard; a home; a road in the hills). Most WIDE and MEDIUM shots happen in this one world.
+   to a walled city; a village orchard; a home; a road in the hills) as the thread of the talk, but (owner 2026-12-09) every shot
+   still gets its OWN subject and place: never the same place in neighbouring shots, at most twice per reel.
 2. For EVERY phrase decide what is on the screen so that the viewer SEES the meaning of exactly these words:
    - WIDE: the world and the hero in it; MEDIUM: the hero doing what is said; DETAIL: one object big on a plain card
      (setting "card") when the words name a thing or a time ("bu yil" -> calendar labelled BU YIL, "vaqt" -> hourglass).
@@ -1186,6 +1242,7 @@ def cmd_plan(src):
     if full and not pics and uses and max(uses.values()) > max(3, 0.3 * len(full)):  # own pictures differ even within one scene
         flags.append(f"repetitive: one scene used {max(uses.values())} times in {len(full)} shots")
     if art_mode() == "flux":
+        plan["rid"] = rid
         flux_prompts(plan, full, ph, mean, role, dshot, speech)
     for s in full:
         s["palette"] = plan["palette"]
