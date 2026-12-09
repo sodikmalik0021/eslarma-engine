@@ -12,7 +12,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 G = lambda p: os.path.join(ROOT, "growth", p)
 KEY = os.environ.get("GEMINI_API_KEY", "")
 ASK = ("You are the art director of @eslarma.uz, an Uzbek Islamic Instagram channel: short reels of a teacher's talk with AI paintings "
-       "(storybook style) that should show the meaning of the words. The FIRST images are frames of a much more successful competitor reel "
+       "(house style fixed by the owner on 2026-12-09: delicate watercolor and ink sketches on white paper, no faces; never suggest another "
+       "drawing style, only lessons about meaning, composition, variety, pacing and hooks) that should show the meaning of the words. The FIRST images are frames of a much more successful competitor reel "
        "({views} views). The LAST images (if any) are our own recent covers. Study the competitor: art style, how people, faces and HANDS "
        "are drawn (and how they avoid broken hands), composition and camera, sizes and perspective, colours and light, what moves, "
        "how the picture shows the words, captions on the screen. Return ONLY JSON {\"lessons\": [5 to 7 short, concrete rules in English "
@@ -72,13 +73,18 @@ def gh_vision(text, jpgs):
 
 
 def gemini(parts):
-    if not KEY:  # GitHub Models instead (free, the job's own token)
+    d = _gemini(parts) if KEY else None
+    if d is None:  # owner 2026-12-09: 18 studies gave 0 lessons because Gemini never answered -> GitHub Models look instead
         import tempfile
         text = " ".join(p.get("text", "") for p in parts if "text" in p); jpgs = []
         for p in parts:
             if "inline_data" in p:
                 f = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False); f.write(base64.b64decode(p["inline_data"]["data"])); f.close(); jpgs.append(f.name)
         return gh_vision(text, jpgs[:8])
+    return d
+
+
+def _gemini(parts):
     body = json.dumps({"contents": [{"parts": parts}], "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3}}).encode()
     for m in ("gemini-flash-latest", "gemini-flash-lite-latest"):
         for _ in range(2):
