@@ -81,6 +81,18 @@ wake() { local t age; t=$(gh run list -w "$1" -L 1 --json createdAt -q '.[0].cre
   age=$(python3 -c "import sys,datetime as d;t=sys.argv[1];print(99999 if not t else int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(t.replace('Z','+00:00'))).total_seconds()//60))" "$t")
   if [ "$age" -ge "$2" ]; then gh workflow run "$1" > /dev/null 2>&1 && echo "woke $1 (last run $age min ago)"; fi; return 0; }
 wake doctor.yml 65; wake helper.yml 35; wake analyst.yml 360
+# keep everything alive with nobody around (owner 2026-12-09: it must run like a clock without Claude):
+# Supabase pauses a free project after 7 quiet days (then the site and the 10-minute alarm stop) -> a request to it every hour;
+# GitHub switches off the schedules of a repo after 60 days without commits -> a tiny commit here every 20 days.
+if [ "$(date -u +%M)" -lt 10 ]; then
+  curl -s -o /dev/null -m 20 "https://akwwwlifaohkrtdnrekc.supabase.co/rest/v1/" -H "apikey: sb_publishable_B5Os-lN4DIr-boNf_4Jl6w_Ftvni6ji" || true
+  for w in beat produce zikr doctor helper analyst; do gh api -X PUT "repos/$GH_REPO/actions/workflows/$w.yml/enable" > /dev/null 2>&1 || true; done
+  last=$(date -d "$(cat .keepalive 2>/dev/null)" +%s 2>/dev/null || echo 0); [ -z "$last" ] && last=0
+  if [ $(( $(date +%s) - last )) -gt 1728000 ]; then
+    date -u +%FT%TZ > .keepalive; git -c user.name=eslarma -c user.email=eslarma@users.noreply.github.com add .keepalive \
+      && git -c user.name=eslarma -c user.email=eslarma@users.noreply.github.com commit -qm "keepalive" && git push -q origin HEAD:main && echo "keepalive commit" || echo "keepalive failed"
+  fi
+fi
 N=$(python3 -c "import json;q=json.load(open('data/queue.json'));c=lambda s:sum(i.get('status')==s and i.get('type')!='zikr' for i in q);print(int(c('ready')+c('approved')+c('awaiting_approval')<6 and (c('downloaded')>0 or any(i.get('status')=='needs_owner' and i.get('video_asset') and not i.get('publish_started') and i.get('rounds',0)<2 for i in q))))")
 if [ "$N" = 1 ] && [ -z "$(gh run list -w produce.yml -L 6 --json status -q '.[]|select(.status!="completed").status')" ]; then gh workflow run produce.yml; fi
 Z=$(python3 -c "import json;q=json.load(open('data/queue.json'));print(int(sum(i.get('type')=='zikr' and i.get('status') in ('ready','approved') for i in q)<2))")
