@@ -43,7 +43,34 @@ def frames(mp4, out, n=6):
     return got
 
 
+def gh_vision(text, jpgs):
+    """free vision model of GitHub Models (the job's own token, permission models: read) when there is no Gemini key"""
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not tok:
+        return None
+        content = [{"type": "text", "text": text + " Answer with JSON only."}] + [
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(open(p, "rb").read()).decode(), "detail": "low"}} for p in jpgs]
+    for m in ("openai/gpt-4.1-mini", "openai/gpt-4.1"):
+        try:
+            rq = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=json.dumps(
+                {"model": m, "messages": [{"role": "user", "content": content}], "temperature": 0, "response_format": {"type": "json_object"}}).encode(),
+                headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+            with urllib.request.urlopen(rq, timeout=90) as r:
+                return json.loads(json.loads(r.read())["choices"][0]["message"]["content"])
+        except Exception as e:
+            print("gh vision", m, str(e)[:150], flush=True)
+            time.sleep(5)
+    return None
+
+
 def gemini(parts):
+    if not KEY:  # GitHub Models instead (free, the job's own token)
+        import tempfile
+        text = " ".join(p.get("text", "") for p in parts if "text" in p); jpgs = []
+        for p in parts:
+            if "inline_data" in p:
+                f = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False); f.write(base64.b64decode(p["inline_data"]["data"])); f.close(); jpgs.append(f.name)
+        return gh_vision(text, jpgs[:8])
     body = json.dumps({"contents": [{"parts": parts}], "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3}}).encode()
     for m in ("gemini-flash-latest", "gemini-flash-lite-latest"):
         for _ in range(2):
@@ -62,8 +89,6 @@ def img(p):
 
 
 def main():
-    if not KEY:
-        print("no GEMINI_API_KEY"); return
     links = json.load(open(G("competitor_links.json"))) if os.path.exists(G("competitor_links.json")) else []
     seen = json.load(open(G("style_seen.json"))) if os.path.exists(G("style_seen.json")) else {}
     L = json.load(open(G("style_lessons.json"))) if os.path.exists(G("style_lessons.json")) else {"lessons": [], "studied": []}
