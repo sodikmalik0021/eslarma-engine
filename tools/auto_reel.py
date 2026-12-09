@@ -79,7 +79,15 @@ def remote_llm(prompt, num_predict=2500, strong=False):
 
 
 def ask(prompt, check, num_predict=2500, strong=False):
-    """strong=True: the strongest free model (pro, then flash) for the director's thinking; lite stays the default"""
+    """strong=True: the director's thinking. Owner 2026-12-09: ChatGPT (gpt-4.1, free on GitHub Models) is the chief and thinks first;
+    then the owner's cloud model, Gemini, the local model"""
+    if strong:
+        try:
+            r, m = gh_text(prompt)
+            if r is not None and check(r):
+                return r, m
+        except Exception as e:
+            print("chief model failed:", str(e)[:150], flush=True)
     r, m = remote_llm(prompt, num_predict, strong)
     try:
         if r and check(r):
@@ -99,13 +107,6 @@ def ask_free(prompt, check, num_predict=2500, strong=False):
             print("gemini: bad shape", str(res)[:200])
         except BaseException as e:  # gemini() raises SystemExit
             print("gemini failed:", str(e)[:200])
-    if strong:  # owner 2026-12-09: the director's thinking never falls to the weak local model while GitHub's gpt-4.1 answers
-        try:
-            res, m = gh_text(prompt)
-            if res is not None and check(res):
-                return res, m
-        except Exception as e:
-            print("github model failed:", str(e)[:200])
     if os.environ.get("USE_LOCAL_LLM", "1") == "1":
         for temp in (0.3, 0.15):
             try:

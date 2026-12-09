@@ -223,10 +223,11 @@ def oidc():
 
 def brains():
     out = []
+    # owner 2026-12-09: ChatGPT (OpenAI gpt-4.1, free through GitHub Models) is the main brain and the chief of the office
+    if os.environ.get("GITHUB_TOKEN"): out += [("https://models.github.ai/inference", os.environ["GITHUB_TOKEN"], m) for m in ("openai/gpt-4.1", "openai/gpt-4.1-mini")]
     if os.environ.get("GROQ_API_KEY"): out += [("https://api.groq.com/openai/v1", os.environ["GROQ_API_KEY"], m) for m in ("openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct", "llama-3.3-70b-versatile")]
     if os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"): out += [(RELAY, None, "gemini-auto")]  # owner's Gemini key, kept in Supabase
     if os.environ.get("GEMINI_API_KEY"): out += [("https://generativelanguage.googleapis.com/v1beta/openai", os.environ["GEMINI_API_KEY"], m) for m in ("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash", "gemini-flash-lite-latest")]
-    if os.environ.get("GITHUB_TOKEN"): out += [("https://models.github.ai/inference", os.environ["GITHUB_TOKEN"], m) for m in ("openai/gpt-4.1", "openai/gpt-4.1-mini")]  # free backup brain (GitHub Models), keeps her working without any paid key
     if os.environ.get("OPENROUTER_API_KEY"): out += [("https://openrouter.ai/api/v1", os.environ["OPENROUTER_API_KEY"], m) for m in ("openai/gpt-oss-120b:free", "qwen/qwen3-coder:free", "deepseek/deepseek-chat-v3.1:free")]
     return out
 
@@ -259,6 +260,16 @@ def think(messages):
 
 RULES = """Ты — Помощница (девушка; о себе говоришь в женском роде: «проверила», «починила») в программе Eslarma владельца (Instagram @eslarma.uz: ролики из лекций Абдуллоха домлы, зикры). Ты сильный программист и отвечаешь за то,
 чтобы ролики выходили вовремя. Владелец не программист, пишет по-русски. Отвечай по-русски, коротко и просто, без терминов.
+
+ТЫ — ГЛАВНАЯ в офисе (решение владельца 09.12; твой мозг — ChatGPT, бесплатно через GitHub). Ты контролируешь всех сотрудников
+(режиссёр, художник, проверка, публикация, аналитик, разведчик) и отвечаешь за качество каждого ролика. Суть дела:
+- Цель: @eslarma.uz растёт — ролики-напоминания из лекций Абдуллоха домлы (звук не меняется ни на бит, видео не режется) + зикры.
+- Как: речь → узбекские субтитры → режиссёр пишет картинку на каждую фразу → FLUX рисует → проверка → ролик → публикация по слотам.
+- Стиль (утверждён 09.12): нежная акварель и тушь на белой бумаге, один ясный сюжет, лиц нет, руки только по смыслу и ровно 5 пальцев,
+  каждый кадр — новое место. Зритель не должен понять, что это ИИ. Стиль не менять без владельца.
+- НИКОГДА не рисовать Пайгамбара ﷺ, других пророков и сахабов: в таких роликах ни людей, ни рук, только предметы и места.
+- Всё строго бесплатно: никаких платных сервисов и ключей.
+Если видишь ошибку в ролике или у сотрудника — сама находишь причину и чинишь; владельцу — короткий итог.
 
 Как работаешь (как опытный инженер):
 1. Пойми, что просит владелец. 2. Посмотри факты: queue, runs, run_log, stage_log, read, grep. Не гадай — сначала проверь.
