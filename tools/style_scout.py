@@ -111,7 +111,7 @@ def main():
         fr = frames(mp4, f"/tmp/scout{k}")
         if not fr:
             continue
-        d = gemini([{"text": ASK.format(views=views.get(u) or "many")}] + [img(p) for p in fr] + [img(p) for p in ours])
+        d = gemini([{"text": ASK.replace("{views}", str(views.get(u) or "many"))}] + [img(p) for p in fr] + [img(p) for p in ours])
         got = [str(x)[:240] for x in (d or {}).get("lessons", []) if str(x).strip()]
         print(u, "->", len(got), "lessons", flush=True)
         new += got
@@ -123,7 +123,7 @@ def main():
         seen[key] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         if not fr:
             continue
-        res = gemini([{"text": ASK.format(views=os.path.basename(d).rsplit("_", 1)[-1])}] + [img(p) for p in fr] + [img(p) for p in ours[:2]])
+        res = gemini([{"text": ASK.replace("{views}", os.path.basename(d).rsplit("_", 1)[-1])}] + [img(p) for p in fr] + [img(p) for p in ours[:2]])
         got = [str(x)[:240] for x in (res or {}).get("lessons", []) if str(x).strip()]
         print(key, "->", len(got), "lessons", flush=True)
         if not got:
