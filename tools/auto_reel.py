@@ -424,6 +424,11 @@ SCENE, NOT PORTRAIT (owner 2026-12-08: big faces staring at the viewer do not ma
 - Every picture shows the ACTION or SITUATION of these exact words (who does what, with what, where) — never a man just posing.
   If the words are a fragment ("sizni nima qilib..."), show the situation of the whole sentence they belong to.
 - Something in the picture can move (water, wind in cloth or leaves, smoke from a samovar, walking people, birds, a flame): name it.
+HANDS AND SIZES (owner 2026-12-09: four fingers, six fingers, a hand without an arm, a door smaller than its arch):
+- Hands are small in the picture, relaxed and simple: hanging at the sides, resting on the knees, folded, or hidden in long sleeves.
+  Never a hand as the main subject, never a pointing finger, never a hand gripping or touching small things (coins, pages, an hourglass);
+  show such things lying on a table or in the ground instead. Every visible hand belongs to a whole arm of a visible person.
+- Doors, gates and windows fill their doorway or arch completely; every thing has its real size next to people and walls.
 THE HERO must be identical in every shot: copy his full description (age, face, beard, hair, cap, every piece of clothing and its
 colour) word for word each time he appears, never shorten it.
 Meaning rules:
@@ -454,6 +459,61 @@ def unportrait(pr):
     return pr
 
 
+CHECK_ART = ("You are a strict art director. Look at this painting for a short religious video. Answer ONLY JSON "
+             '{"ok": true|false, "problem": "short"}. ok=false if ANY of: a hand with fewer or more than five fingers, fused or melted fingers, '
+             "a hand or arm that does not connect to a body, a missing or extra limb, a broken or twisted body, a face that is melted; "
+             "a door/gate/window that does not fit its frame or arch, objects of impossible size or perspective; any letters or writing; "
+             "a person in a disrespectful or immodest look. Small style flaws are ok.")
+
+
+def check_art(jpg):
+    """owner 2026-12-09: a picture with broken hands or wrong sizes is painted again (free Gemini looks at it)"""
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key or not os.path.exists(jpg):
+        return None
+    import base64
+    data = base64.b64encode(open(jpg, "rb").read()).decode()
+    body = json.dumps({"contents": [{"parts": [{"text": CHECK_ART}, {"inline_data": {"mime_type": "image/jpeg", "data": data}}]}],
+                       "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}).encode()
+    for m in ("gemini-flash-latest", "gemini-flash-lite-latest"):
+        try:
+            req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent", data=body,
+                                         headers={"Content-Type": "application/json", "x-goog-api-key": key})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                d = json.loads(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"])
+            return d if isinstance(d, dict) else None
+        except Exception as e:
+            print("art check", m, str(e)[:120], flush=True)
+            time.sleep(3)
+    return None
+
+
+def fix_art(items, got, out):
+    """look at every painting; repaint the broken ones (up to 2 more tries) with safer hands and sizes"""
+    import flux_art
+    fixed, left = 0, []
+    for it in items:
+        jpg = got.get(it["name"])
+        v = check_art(jpg) if jpg else None
+        time.sleep(4)  # free tier: a few requests a minute
+        if not v or v.get("ok", True):
+            continue
+        print(f"art check {it['name']}: {v.get('problem')}", flush=True)
+        for k in range(2):
+            safer = dict(it, prompt=it["prompt"] + " Hands small and relaxed or hidden in the sleeves, every hand on a whole arm, five fingers;"
+                         " doors and gates exactly fill their frame; everything in its true size.", seed=it.get("seed", 1) + 997 * (k + 1))
+            new = flux_art.generate([safer], out + "_fix")
+            if it["name"] in new:
+                w = check_art(new[it["name"]]); time.sleep(4)
+                if w is None or w.get("ok", True):
+                    import shutil
+                    shutil.copy(new[it["name"]], jpg); fixed += 1; break
+        else:
+            left.append(it["name"])
+    print(f"art check: repainted {fixed}, still doubtful {len(left)}", flush=True)
+    return left
+
+
 def art_mode():
     return os.environ.get("ART_MODE") or settings().get("art_on") or "0"
 
@@ -475,7 +535,7 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
     for c0 in range(0, len(rows), 10):
         part = rows[c0:c0 + 10]
         keep = f"\n\nTHE HERO OF THIS REEL (copy word for word): {hero}" if hero else ""
-        r, mdl = ask(PAINTER_RULES + owner_wishes() + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
+        r, mdl = ask(PAINTER_RULES + style_lessons() + owner_wishes() + keep + f"\n\nTHE WORLD OF THIS REEL: {plan.get('world', '')}\n\nWHOLE SPEECH: {speech}\n\nSHOTS:\n" + "\n".join(part),
                      lambda x: isinstance(x, dict) and isinstance(x.get("shots"), list) and len(x["shots"]) >= 0.8 * len(part), 8000, strong=True)
         print(f"painter part {c0 // 10 + 1}: {mdl}, {len((r or {}).get('shots', []))} pictures", flush=True)
         if not r:
@@ -577,6 +637,15 @@ def lessons():
 def house_rules():
     try:
         return "\n\nHOUSE RULES:\n" + open(os.path.join(ROOT, "growth/knowledge.md"), encoding="utf-8").read().split("# How the program works")[0][:2500] + lessons()
+    except Exception:
+        return ""
+
+
+def style_lessons():
+    """lessons from stronger channels (tools/style_scout.py, weekly)"""
+    try:
+        L = json.load(open(os.path.join(ROOT, "growth/style_lessons.json"), encoding="utf-8")).get("lessons") or []
+        return ("\n\nLESSONS FROM MUCH STRONGER CHANNELS (follow them): " + " | ".join(L[:12])) if L else ""
     except Exception:
         return ""
 
@@ -1036,6 +1105,10 @@ def paint(plan, shots, rid):
         rest = [it for it in items if it["name"] not in got]
         if rest:  # what Kaggle did not paint: the Hugging Face painter
             got.update(flux_art.generate(rest, out))
+        try:
+            fix_art(items, got, out)
+        except Exception as e:
+            print("art check failed:", str(e)[:200], flush=True)
         art = {v: got[f"p{k:02d}"] for k, v in enumerate(vis) if f"p{k:02d}" in got}
         heads = [s for s in shots if not s.get("continues")]
         bare = [s for s in heads if not s.get("visual") or s["visual"] not in art]
