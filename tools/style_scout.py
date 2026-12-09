@@ -29,7 +29,10 @@ def ff():
 
 def frames(mp4, out, n=6):
     F = ff()
-    r = subprocess.run([F, "-i", mp4], capture_output=True, text=True).stderr
+    try:
+        r = subprocess.run([F, "-i", mp4], capture_output=True, text=True).stderr
+    except FileNotFoundError:
+        print("no ffmpeg", flush=True); return []
     try:
         h, m, s = r.split("Duration: ")[1].split(",")[0].split(":"); dur = int(h) * 3600 + int(m) * 60 + float(s)
     except Exception:
@@ -100,7 +103,9 @@ def main():
         print("style scout: nothing new to study"); return
     views = {(u.get("url") if isinstance(u, dict) else u): (u.get("views") if isinstance(u, dict) else None) for u in links}
     ours = sorted(glob.glob(G("thumbs/*.jpg")), key=os.path.getmtime)[-3:]
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "yt-dlp", "imageio-ffmpeg"], check=False)
+    for extra in ([], ["--break-system-packages"], ["--user", "--break-system-packages"]):  # the runner's Python refuses plain pip
+        if subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "yt-dlp", "imageio-ffmpeg"] + extra).returncode == 0:
+            break
     new = []
     for k, u in enumerate(todo):
         mp4 = f"/tmp/scout{k}.mp4"
