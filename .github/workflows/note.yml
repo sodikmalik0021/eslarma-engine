@@ -1,0 +1,17 @@
+name: note
+# Daily text for the Instagram Note (priv tools/note.py). Moved here from the private repo, which has no free Actions minutes.
+# Started by Supabase pg_cron (job eslarma-note, eslarma.wake_note) a few minutes before 04:00 UTC; NOW=1 sends at once (test).
+on:
+  workflow_dispatch:
+    inputs:
+      now: { description: "send immediately (test)", default: "0" }
+permissions: { contents: read }
+jobs:
+  note:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { TELEGRAM_BOT_TOKEN: "${{ secrets.TELEGRAM_BOT_TOKEN }}", NOW: "${{ inputs.now }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
+      - run: python3 priv/tools/note.py
