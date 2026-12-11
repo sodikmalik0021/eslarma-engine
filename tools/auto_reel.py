@@ -1308,10 +1308,27 @@ def paint(plan, shots, rid):
             got.update(flux_art.generate(rest, out))
         unchecked = []
         try:
-            _, unchecked = fix_art(items, got, out, bool(plan.get("sacred")))
+            left, unchecked = fix_art(items, got, out, bool(plan.get("sacred")))
+            # 2026-12-11: the free web painters used for repainting are dead (404/503), so thrown-away pictures stayed empty and
+            # the reel stopped at 15 of 18. One more Kaggle round paints them again (things only, new seeds) and checks them.
+            if left and os.path.exists(os.path.expanduser("~/.kaggle/kaggle.json")):
+                again = [dict(it, prompt=_things_only(it["prompt"]), seed=it["seed"] + 5003) for it in items if it["name"] in left]
+                pj = f"/tmp/flux_{rid}_b.json"
+                json.dump([dict(it, prompt=flux_art.full(it["prompt"])) for it in again], open(pj, "w"))
+                shutil.rmtree("/tmp/kout", ignore_errors=True)
+                subprocess.run(["bash", "kaggle/run.sh", "flux_gpu.py", pj], cwd=ROOT, timeout=60 * 60, env=dict(os.environ, KSLUG=rid + "b"))
+                ok2 = 0
+                for it in again:
+                    f2 = os.path.join("/tmp/kout/out", it["name"] + ".jpg")
+                    v = _check(f2, bool(plan.get("sacred"))) if os.path.exists(f2) else None
+                    if v is not None and v.get("ok", False):
+                        dst = os.path.join(out, it["name"] + ".jpg"); shutil.copy(f2, dst); got[it["name"]] = dst; ok2 += 1
+                    elif v is not None:
+                        print(f"art check {it['name']} kaggle again: {v.get('problem')}", flush=True)
+                print(f"kaggle repaint: {ok2} of {len(again)}", flush=True)
         except Exception as e:
             print("art check failed:", str(e)[:200], flush=True)
-            unchecked = [it["name"] for it in items]
+            unchecked = unchecked or [it["name"] for it in items if it["name"] in got]
         if unchecked:  # owner 2026-12-09: no picture goes out unseen by the checker
             plan.setdefault("quality_flags", []).append(f"fallback-like: art not checked: {len(unchecked)} of {len(items)} pictures (vision models busy)")
             json.dump(plan, open(paths(f"src_{rid}.mp4")[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)

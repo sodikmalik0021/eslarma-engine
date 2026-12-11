@@ -137,8 +137,8 @@ def sub_review(subs):
     body = json.dumps({"contents": [{"parts": [{"text": SUBS + "\n\n" + text}]}],
                        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}}).encode()
     import time
-    for attempt in range(2):
-        for m in [x for x in MODELS if "lite" not in x]:
+    for attempt in range(3):  # 2026-12-11: flash was out of quota all day and every reel stopped here -> the 3rd round also asks lite
+        for m in ([x for x in MODELS if "lite" not in x] if attempt < 2 else MODELS):
             try:
                 req = gem.req(m, body)
                 with urllib.request.urlopen(req, timeout=60) as r:
