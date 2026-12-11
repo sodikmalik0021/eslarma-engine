@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       force: { description: "make one reel even when the stock is full", default: "0" }
-permissions: { contents: read, actions: write, models: read }
+permissions: { contents: read, actions: write, models: read, id-token: write }
 concurrency: { group: produce }
 jobs:
   reel:

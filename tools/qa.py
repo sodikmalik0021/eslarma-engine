@@ -6,6 +6,7 @@ Vision review: Gemini (GEMINI_API_KEY) first, local ollama gemma3 (multimodal) a
 point 1/2/4/5 stay unverified -> FAIL (never publish an unchecked reel).
 """
 import base64, json, os, subprocess, sys, urllib.request
+import gem
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -82,7 +83,7 @@ def gh_vision_model(text, img, model):
 
 def review(img_path):
     b64 = base64.b64encode(open(img_path, "rb").read()).decode()
-    key = os.environ.get("GEMINI_API_KEY")
+    key = gem.key()
     if key:
         from auto_reel import MODELS
         body = json.dumps({"contents": [{"parts": [{"text": REVIEW}, {"inline_data": {"mime_type": "image/jpeg", "data": b64}}]}],
@@ -93,8 +94,7 @@ def review(img_path):
         for attempt in range(3):
             for m in (strong if attempt < 2 else MODELS):
                 try:
-                    req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-                                                 data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
+                    req = gem.req(m, body)
                     with urllib.request.urlopen(req, timeout=60) as r:
                         d = json.loads(r.read())
                     return json.loads(d["candidates"][0]["content"]["parts"][0]["text"]), m
@@ -129,7 +129,7 @@ Return ONLY JSON {"bad": [indexes of lines that are not correct standard Uzbek],
 
 def sub_review(subs):
     """Strong model only (Gemini non-lite, then GitHub gpt-4.1). None = nobody answered -> point 7 fails."""
-    key = os.environ.get("GEMINI_API_KEY")
+    key = gem.key()
     text = "\n".join(f"{k}: {v}" for k, v in sorted(subs.items(), key=lambda x: int(x[0])))
     if not key:
         return _gh_subs(text)
@@ -140,8 +140,7 @@ def sub_review(subs):
     for attempt in range(2):
         for m in [x for x in MODELS if "lite" not in x]:
             try:
-                req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-                                             data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
+                req = gem.req(m, body)
                 with urllib.request.urlopen(req, timeout=60) as r:
                     d = json.loads(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"])
                 if isinstance(d.get("bad"), list):

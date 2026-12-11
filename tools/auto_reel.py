@@ -8,6 +8,7 @@ Env: GEMINI_API_KEY (free key from aistudio.google.com), optional GEMINI_MODEL.
 """
 import re
 import json, os, subprocess, sys, time, urllib.error, urllib.request, hashlib
+import gem
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "studio"))
@@ -99,7 +100,7 @@ def ask(prompt, check, num_predict=2500, strong=False):
 
 def ask_free(prompt, check, num_predict=2500, strong=False):
     """Gemini first if it answers (much stronger), else the local model twice. Returns (result, model) or (None, None)."""
-    if os.environ.get("GEMINI_API_KEY"):
+    if gem.key():
         try:  # free tier is overloaded in bursts (run 45250587695: 503 in plan, answered 20 min later in QA) -> 2 rounds
             res, m = gemini(prompt, tries=2)
             if check(res):
@@ -120,16 +121,15 @@ def ask_free(prompt, check, num_predict=2500, strong=False):
 
 
 def gemini(prompt, tries=3):
-    key = os.environ["GEMINI_API_KEY"]
+    key = gem.key()
     body = json.dumps({"contents": [{"parts": [{"text": prompt}]}],
                        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4}}).encode()
     last = None
     import time
     for attempt in range(tries):  # free tier is often busy (503) -> retry with backoff
         for m in MODELS:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
             try:
-                req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
+                req = gem.req(m, body)
                 with urllib.request.urlopen(req, timeout=180) as r:
                     d = json.loads(r.read())
                 return json.loads(d["candidates"][0]["content"]["parts"][0]["text"]), m
@@ -590,7 +590,7 @@ def gh_text(text, models=("openai/gpt-4.1", "openai/gpt-4.1-mini")):
 
 def check_art(jpg, sacred=False):
     """owner 2026-12-09: a picture with broken hands, a face, wrong sizes or the AI look is painted again"""
-    key = os.environ.get("GEMINI_API_KEY")
+    key = gem.key()
     if not jpg or not os.path.exists(jpg):
         return None
     text = CHECK_ART + (CHECK_SACRED if sacred else "")
@@ -602,8 +602,7 @@ def check_art(jpg, sacred=False):
                        "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}).encode()
     for m in ("gemini-flash-latest", "gemini-flash-lite-latest"):
         try:
-            req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent", data=body,
-                                         headers={"Content-Type": "application/json", "x-goog-api-key": key})
+            req = gem.req(m, body)
             with urllib.request.urlopen(req, timeout=60) as r:
                 d = json.loads(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"])
             if isinstance(d, dict):

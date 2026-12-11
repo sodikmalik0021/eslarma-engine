@@ -6,11 +6,12 @@ compares them with our own last covers. The concrete lessons go to growth/style_
   python3 tools/style_scout.py
 """
 import base64, glob, json, os, subprocess, sys, time, urllib.request
+import gem
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 G = lambda p: os.path.join(ROOT, "growth", p)
-KEY = os.environ.get("GEMINI_API_KEY", "")
+KEY = (gem.key() or "")
 ASK = ("You are the art director of @eslarma.uz, an Uzbek Islamic Instagram channel: short reels of a teacher's talk with AI paintings. "
        "You study the best ANIMATED reels of the whole world, any topic and any country, not only Islamic ones "
        "(owner 2026-12-09: our goal is VIEWS - competitors get 300 000 to 1 000 000 views, we get about 100 a day. Our style now: watercolor and ink sketches on white paper. If the competitors' drawing style, colours, motion, pacing or hooks are stronger, say exactly what to change in OUR style so we do not fall behind - style lessons are welcome. Never break: no faces, no Prophet or companions drawn) that should show the meaning of the words. The FIRST images are frames of a much more successful animated reel "
@@ -89,8 +90,7 @@ def _gemini(parts):
     for m in ("gemini-flash-latest", "gemini-flash-lite-latest"):
         for _ in range(2):
             try:
-                rq = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent", data=body,
-                                            headers={"Content-Type": "application/json", "x-goog-api-key": KEY})
+                rq = gem.req(m, body)
                 with urllib.request.urlopen(rq, timeout=120) as r:
                     return json.loads(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"])
             except Exception as e:
