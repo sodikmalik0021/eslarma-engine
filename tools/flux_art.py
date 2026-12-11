@@ -17,10 +17,21 @@ TAIL = (" No face is ever drawn: every person is turned away, no eyes, nose or m
 MAX_WORDS = 65  # the scene part; longer prompts push the tail rules past FLUX's 256-token limit
 
 
+# a scene without people gets no words about people at all: the doppi / "turned away" / hands rules made FLUX add a person
+# to empty still lifes, and the checker threw away 15 of 17 pictures of a talk about the Prophet (0057, 2026-12-11)
+STYLE_EMPTY = STYLE.split(" Uzbek men")[0] + " Only things, places, nature and light: an empty scene."
+TAIL_EMPTY = " No people, no human figures, no silhouettes, no faces, no hands anywhere. No text, no letters, no words, no signature, no watermark, no logo."
+PEOPLE_RX = (r"\b(man|men|woman|women|boy|boys|girl|girls|child|children|kid|kids|person|people|figure|figures|hero|father|mother|son|daughter|"
+             r"teacher|student|worshipper|worshippers|pilgrim|pilgrims|crowd|family|he|she|his|her|him|they|their|hand|hands|palm|palms|finger|fingers|arm|arms)\b")
+
+
 def full(prompt):
     """the whole text the painter gets: style + scene (cut to MAX_WORDS) + hard rules"""
+    import re
     words = " ".join(str(prompt).split()).split(" ")
     scene = " ".join(words[:MAX_WORDS]).rstrip(",;") + ("." if len(words) > MAX_WORDS else "")
+    if not re.search(PEOPLE_RX, scene, re.I):
+        return f"{STYLE_EMPTY} {scene.strip()}{TAIL_EMPTY}"
     return f"{STYLE} {scene.strip()}{TAIL}"
 SPACES = ["https://black-forest-labs-flux-1-schnell.hf.space"]
 W, H = 864, 1536
