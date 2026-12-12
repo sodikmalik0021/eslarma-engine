@@ -431,7 +431,9 @@ PEOPLE (owner 2026-12-10: "do not draw the face, the rest of the body may be dra
   THE HERO is described by his build and clothes only (never his face); copy that description word for word each time.
 - The companions (sahoba) may be drawn like any person: faceless, modest, in clothes of their time.
 HANDS (owner 2026-12-09: old reels had 4 and 7 fingers - this must never happen again):
-- Hands may be drawn, simple and natural: write what each visible hand does. Avoid fingers spread or interlaced, a pointing
+- Owner 2026-12-12: FLUX still breaks hands. Hide hands whenever the meaning allows: in long sleeves, behind the back, in a
+  pocket or under a cloak, or seen from far away. Prefer close-ups of THINGS (a cup, a door, bread, a lamp) to close-ups of people.
+  Only when the words need it, a hand may be drawn, simple and natural: write what it does. Avoid fingers spread or interlaced, a pointing
   finger, and hands holding tiny things (coins, pages, prayer beads) - show such things lying nearby instead.
 - Every visible hand belongs to a whole arm; a program checker counts the fingers and throws the picture away if they are wrong.
 SIZES: doors, gates and windows fill their frames; every thing has its real size next to people and walls.
