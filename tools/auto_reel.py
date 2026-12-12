@@ -610,7 +610,19 @@ def check_art(jpg, sacred=False):
         except Exception as e:
             print("art check", m, str(e)[:120], flush=True)
             time.sleep(3)
-    return _art_verdict(gh_vision(text, [jpg]))  # Gemini busy: the GitHub vision model looks instead
+    v = _art_verdict(gh_vision(text, [jpg]))  # Gemini busy: the GitHub vision model looks instead
+    if v is not None:
+        return v
+    try:  # 2026-12-12: Gemini/GitHub daily limits ran out -> pictures stayed unchecked, no lecture since 09.12.
+        # The local vision model (gemma3 in ollama, already running in the produce job) has no daily limit and looks instead.
+        body = json.dumps({"model": os.environ.get("LOCAL_MODEL", "gemma3:12b"), "prompt": text + " Answer with JSON only.",
+                           "images": [data], "format": "json", "stream": False, "options": {"temperature": 0, "num_predict": 400}}).encode()
+        rq = urllib.request.Request("http://127.0.0.1:11434/api/generate", data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(rq, timeout=300) as r:
+            return _art_verdict(json.loads(json.loads(r.read())["response"]))
+    except Exception as e:
+        print("art check local", str(e)[:120], flush=True)
+    return None
 
 
 def _check(jpg, sacred):
