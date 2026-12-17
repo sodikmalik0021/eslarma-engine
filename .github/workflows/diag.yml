@@ -1,0 +1,17 @@
+name: diag
+on: { workflow_dispatch: {} }
+permissions: { contents: read, models: read }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { T: "${{ github.token }}" }
+        run: |
+          for u in https://models.github.ai/inference/chat/completions https://models.inference.ai.azure.com/chat/completions; do
+            for m in openai/gpt-4.1-mini gpt-4.1-mini; do
+              echo "== $u $m"
+              curl -sS -m 60 -o /tmp/b -w 'HTTP %{http_code} type %{content_type} redirect %{redirect_url}\n' -X POST "$u" -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d "{\"model\":\"$m\",\"messages\":[{\"role\":\"user\",\"content\":\"Say ok as JSON {\\\"ok\\\":true}\"}]}" || true
+              head -c 400 /tmp/b; echo
+            done
+          done
