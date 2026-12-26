@@ -88,6 +88,12 @@ def report(problems, fixed):
 if __name__ == "__main__":
     p, f = main()
     report([x for x in p if x], f)
+    try:  # owner 2026-12-26: the office really works - owner's tasks are routed, done and verified by fact
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import office
+        office.main()
+    except Exception as e:
+        print("office tasks failed:", e)
     try:  # the office: every agent's state for the site (tools/agents.py)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import agents
