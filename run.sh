@@ -43,7 +43,13 @@ for i in q:  # only one production runs at a time, so anything left "in_progress
     if i.get("engine") and i.get("status") == "in_progress":
         i["orphans"] = i.get("orphans", 0) + 1
         i["status"] = "downloaded" if i["orphans"] < 3 else "needs_owner"
-it = next((i for i in q if i.get("status") == "downloaded" and i.get("video_asset")), None)
+def rank(i):  # 2026-12-26: clear speech first, failed ones later: one unclear recording blocked all the others for days
+    try:
+        a = json.load(open(f"data/transcripts/{i['video_asset']}.best.json")).get("agreement", 0)
+    except Exception:
+        a = 0.9  # not transcribed yet
+    return (a < 0.88, i.get("auto_tries", 0))
+it = min((i for i in q if i.get("status") == "downloaded" and i.get("video_asset")), key=rank, default=None)
 if not it:  # nothing new: give the reels that were set aside one more round (other pictures, newer program)
     it = next((i for i in q if i.get("status") == "needs_owner" and i.get("video_asset") and not i.get("publish_started") and i.get("rounds", 0) < 2), None)
     if it:
@@ -59,7 +65,17 @@ EOF
   fail() { echo "stage failed: $1"; tail -c 60000 $LOG > /tmp/l; pg checkout -q -- data/queue.json 2>/dev/null
     fresh; cp /tmp/l $LOG  # 2026-12-17: fresh() could reset the private repo and wipe the log -> empty logs, causes unknown
     python3 tools/route.py fail "$S" "$1" >> /dev/null 2>&1; save "engine: return $S" data; return 1; }
-  pg fetch -q --depth 1 origin refs/heads/videos && pg show "FETCH_HEAD:$S" > /tmp/$S && [ -s /tmp/$S ] || { fail "исходное видео"; return 1; }
+  pg fetch -q --depth 1 origin refs/heads/videos && pg show "FETCH_HEAD:$S" > /tmp/$S && [ -s /tmp/$S ] || {
+    fail "исходное видео"  # nothing to work with: trying again cannot help, set it aside for good
+    python3 - "$S" <<'EOF'
+import json, sys
+q = json.load(open("data/queue.json"))
+for i in q:
+    if i.get("video_asset") == sys.argv[1] and i.get("status") != "published":
+        i.update(status="no_source", rounds=9)
+json.dump(q, open("data/queue.json", "w"), ensure_ascii=False, indent=1)
+EOF
+    save "engine: $S has no source video" data; return 1; }
   for st in "plan:план:80m" "render:рендер:285m" "check:проверка звука:15m" "qa:чек-лист качества:40m"; do
     IFS=: read -r a name lim <<< "$st"; echo "== $a $(date +%H:%M)"
     if [ $a = qa ]; then C="python3 tools/qa.py $S /tmp/$S"; else C="python3 tools/auto_reel.py $a $S /tmp/$S"; fi
