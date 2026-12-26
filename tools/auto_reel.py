@@ -435,6 +435,9 @@ PEOPLE (owner 2026-12-10: "do not draw the face, the rest of the body may be dra
 - Simple, clear poses; never twisted, foreshortened bodies or feet toward the viewer. At most 3 people in a picture.
   THE HERO is described by his build and clothes only (never his face); copy that description word for word each time.
 - The companions (sahoba) may be drawn like any person: faceless, modest, in clothes of their time.
+FEET (owner 2026-12-26: a picture had one toe on one foot and six on the other): never bare feet or toes. Long clothes down to the ground
+  or simple closed leather shoes; no sandals.
+STYLE (owner 2026-12-26): a drawn, animated look with thin ink outlines and flat soft colours, never photographic.
 HANDS (owner 2026-12-09: old reels had 4 and 7 fingers - this must never happen again):
 - Owner 2026-12-12: FLUX still breaks hands. Hide hands whenever the meaning allows: in long sleeves, behind the back, in a
   pocket or under a cloak, or seen from far away. Prefer close-ups of THINGS (a cup, a door, bread, a lamp) to close-ups of people.
@@ -552,7 +555,7 @@ CHECK_ART = ("You are a very strict art director of a calm Islamic watercolor ch
              "visible hand and count its fingers one by one. Then answer ONLY JSON "
              '{"hands": [{"where": "short", "fingers": n}], "ok": true|false, "problem": "short"}. ok=false if ANY of: '
              "a hand with fewer or more than five fingers (a thumb counts as a finger; a fist or a hand in a sleeve is fine), fused, melted, "
-             "too long or bent-backwards fingers, two hands merged, a hand or arm that does not connect to a body, a missing or extra limb, "
+             "too long or bent-backwards fingers, two hands merged, any visible bare foot whose toes are not exactly five, a hand or arm that does not connect to a body, a missing or extra limb, "
              "a broken or twisted body; a FACE whose eyes, nose or mouth are drawn (faces must be turned away or hidden), a melted face; a door/gate/window that does not fit its frame, warped or melted buildings, objects of impossible "
              "size or perspective; any letters or writing; a person in an immodest look; the picture does NOT look like a delicate "
              "watercolor and ink sketch on white paper (photo, 3D render, glossy plastic, heavy dark full-frame painting); the obvious "
