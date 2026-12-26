@@ -227,6 +227,11 @@ Abdulloh domla. Read the speech (whisper transcript, may contain errors and dial
    then one short question to the viewer ending with 👇 and the line "📌 Buni kerakli odamga yuboring." (owner 2026-12-03:
    every reel with 1500-4200 views had both; reach fell after they were removed). Never "subscribe" or "like".
  "comment": one short sincere Uzbek dua on the topic, max 200 chars, no requests to the viewers}
+GROWTH (owner 2026-12-26, our real numbers: lectures median 185 views, zikr 21; winners 1500-4300 views were about
+everyday pain: children and family, time without baraka, complaining instead of shukr, debt, wealth/dunyo):
+ - the hook names the viewer's everyday problem directly, as the domla's own strongest sentence ("Nima uchun farzandlar balo bo'ladi?");
+ - never a generic hook ("Islomda ...", "Bilasizmi ..."); concrete, personal, a little shocking, max 6 words;
+ - the caption's first line repeats the pain in 1 line, the question to the viewer is about his own life (comments grow reach).
 All text in correct Uzbek LATIN (o', g', sh, ch). Never invent facts the speaker did not say."""
 
 CHUNK_RULES = """You are the director of eslarma.uz reels (2.5D watercolor storybook animation over the speaker's original audio).
