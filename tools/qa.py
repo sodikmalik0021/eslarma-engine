@@ -81,7 +81,7 @@ def gh_vision_model(text, img, model):
         return None
 
 
-def review(img_path):
+def review(img_path, n_shots=0):
     b64 = base64.b64encode(open(img_path, "rb").read()).decode()
     key = gem.key()
     if key:
@@ -113,9 +113,20 @@ def review(img_path):
         model = os.environ.get("LOCAL_MODEL", "gemma3:4b")
         body = json.dumps({"model": model, "prompt": REVIEW, "images": [b64], "format": "json", "stream": False,
                            "options": {"temperature": 0.1, "num_ctx": 8192, "num_predict": 900}}).encode()
-        req = urllib.request.Request("http://127.0.0.1:11434/api/generate", data=body, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=900) as r:
-            return json.loads(json.loads(r.read())["response"]), "local:" + model
+        # 2026-12-26: the local model sometimes answers with broken JSON or lists shots that do not exist (1..55 of 24):
+        # such an answer is not a verdict, ask again. No valid answer = not checked = the reel is not published.
+        for k in range(3):
+            try:
+                b2 = json.loads(body); b2["options"].update(seed=11 + k, temperature=0.1 + 0.1 * k)
+                req = urllib.request.Request("http://127.0.0.1:11434/api/generate", data=json.dumps(b2).encode(), headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=500) as r:
+                    d = json.loads(json.loads(r.read())["response"])
+                bad = [x for v in d.values() if isinstance(v, dict) for x in (v.get("bad_shots") or [])]
+                if n_shots and any(not isinstance(x, int) or x < 0 or x > n_shots for x in bad):
+                    print("local reviewer: impossible shot numbers, asking again"); continue
+                return d, "local:" + model
+            except Exception as e:
+                print("local reviewer failed", str(e)[:150])
     except Exception as e:
         print("local reviewer failed", str(e)[:150])
     return None, None
@@ -201,7 +212,7 @@ def main(src, source):
 
     os.makedirs(os.path.join(ROOT, "data/qa"), exist_ok=True)
     img = sheet(out, shots, os.path.join(ROOT, "out", f"qa_{rid}.jpg"))
-    rv, rmodel = review(img)
+    rv, rmodel = review(img, len(shots))
     flags = plan.get("quality_flags", [])
     if rv:
         g = lambda k: rv.get(k) if isinstance(rv.get(k), dict) else {"ok": False, "note": "no answer"}
@@ -259,8 +270,14 @@ def main(src, source):
     a, b = md5_audio(out), md5_audio(source)
     vlen = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out],
                                 capture_output=True, text=True).stdout or 0)
-    slen = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", source],
-                                capture_output=True, text=True).stdout or 0)
+    def _len(stream):  # the reel lasts as long as the SPEECH: a source whose picture runs on in silence (0099) is not a fault
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", stream, "-show_entries", "stream=duration", "-of", "csv=p=0", source],
+                           capture_output=True, text=True).stdout.strip().strip(",")
+        try:
+            return float(r)
+        except ValueError:
+            return 0.0
+    slen = _len("a:0") or _len("v:0")
     put(8, "audio", a == b and a[1] > 0 and abs(vlen - slen) < 0.6, f"md5 {'same' if a == b else 'DIFFERENT'}, {vlen:.1f}s of source {slen:.1f}s")
     cap = plan.get("caption", "")
     put(9, "caption/hashtags/comment/cover", "#eslarma" in cap and cap.count("#") >= 4 and 0 < len(plan.get("comment", "")) <= 290
