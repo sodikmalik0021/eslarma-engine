@@ -35,7 +35,8 @@ def work(g):
         it = ITEMS[i]
         t = time.time()
         try:
-            im = PIPES[g](prompt=it["prompt"], num_inference_steps=4, guidance_scale=0.0, width=W, height=H, max_sequence_length=256,
+            im = PIPES[g](prompt=it["prompt"], num_inference_steps=8,  # 2026-12-26: 4 steps left soft, unfinished drawings
+                          guidance_scale=0.0, width=W, height=H, max_sequence_length=256,
                           generator=torch.Generator(f"cuda:{g}").manual_seed(int(it.get("seed", 7)))).images[0]
             ex = im.getextrema()
             if all(hi < 8 for _, hi in ex):  # an all-black picture = fp16 overflow: never deliver it

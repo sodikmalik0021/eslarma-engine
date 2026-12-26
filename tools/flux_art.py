@@ -8,9 +8,9 @@ import json, os, sys, time, urllib.request
 
 # owner 2026-12-09: the house style is the watercolor sketchbook page (he approved 4 sample pictures). FLUX.1-schnell reads only
 # ~256 tokens, so the style comes FIRST and stays short; the tail repeats the hard rules (faces, hands, no text).
-STYLE = ("Delicate hand-painted watercolor and fine black ink sketch on white textured watercolor paper, loose soft transparent washes "
-         "in light airy colors, lots of empty white paper around the subject, the painting fades softly into the white paper at the edges "
-         "like a sketchbook page, calm warm natural light, made by a skilled human illustrator, vertical composition. Uzbek men wear a small "
+STYLE = ("Delicate hand-painted watercolor and fine black ink sketch isolated on a plain pure white background, no paper texture, no grey, no "
+         "shadow around it, soft transparent washes in fresh clear colors, one large clear subject, the painting fades softly into pure white at the edges, "
+         "calm warm natural light, made by a skilled human illustrator, vertical composition. Uzbek men wear a small "
          "square black-and-white embroidered doppi skullcap, never a baseball cap.")
 TAIL = (" No face is ever drawn: every person is turned away, no eyes, nose or mouth visible. Hands simple and natural, "
         "every hand on a whole arm with exactly five fingers. No text, no letters, no words, no signature, no watermark, no logo.")

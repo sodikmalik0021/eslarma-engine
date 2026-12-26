@@ -46,6 +46,24 @@ def paper_texture(seed=7):
     vig = 1 - 0.18 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
     return (1 + tex)[..., None], vig[..., None]
 
+def white_bg():  # owner 2026-12-26: the background is plain white, no paper texture, no dark corners (setting paper=1 brings them back)
+    return str(SET.get("paper", "0")) != "1"
+
+def whiten(img):
+    """the paper around a painting becomes pure white; the painting keeps its colours. A picture painted to the edges stays as it is."""
+    small = cv2.resize(img, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA).astype(np.float32)
+    lo, hi = small.min(2), small.max(2)
+    paper = (lo > 150) & (hi - lo < 26)
+    if paper.mean() < 0.12:
+        return img
+    ref = np.percentile(small[paper], 75, axis=0)          # the colour of the paper itself
+    x = np.clip(img.astype(np.float32) * (255.0 / np.maximum(ref, 1)), 0, 255)
+    m = cv2.GaussianBlur(x, (0, 0), 1.6)                   # paper grain must not leave specks
+    lo, ch = m.min(2), m.max(2) - m.min(2)
+    a = np.clip((lo - 205) / 32, 0, 1); a = a * a * (3 - 2 * a)
+    a *= np.clip((34 - ch) / 14, 0, 1)                     # coloured washes stay, only grey paper goes
+    return np.clip(x + (255 - x) * a[..., None], 0, 255).astype(np.uint8)
+
 def chunk_words(words, keywords):
     chunks, cur = [], []
     for i, w in enumerate(words):
@@ -70,7 +88,7 @@ SET = {}  # the owner's settings: sub_size, sub_y, sub_color, title_size
 
 def draw_subtitle(frame, chunk, t, keywords, handle):
     img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-    f = font(int(SET.get("sub_size", 40)))
+    f = font(int(SET.get("sub_size", 54)))
     y = int(H * float(SET.get("sub_y", 0.775)))
     if chunk:
         fade_in = min(1, (t - chunk["s"]) / 0.18)
@@ -79,14 +97,14 @@ def draw_subtitle(frame, chunk, t, keywords, handle):
         tokens = [w["w"] for w in chunk["words"]]
         text = " ".join(tokens)
         tw = f.getlength(text)
-        padx, ph = 44, 74
+        padx, ph = 48, 96
         bw = max(tw + 2 * padx, 420)
         x0 = int(W / 2 - bw / 2)
         # soft white glow pill
         pill = Image.new("L", (W, H), 0)
         ImageDraw.Draw(pill).rounded_rectangle([x0, y - ph // 2, x0 + bw, y + ph // 2], radius=ph // 2, fill=int((242 if brand_on() else 215) * a))
         pill = pill.filter(ImageFilter.GaussianBlur(14))
-        white = Image.new("RGB", (W, H), (250, 248, 242))
+        white = Image.new("RGB", (W, H), (255, 255, 255) if white_bg() else (250, 248, 242))
         img = Image.composite(white, img, pill)
         d = ImageDraw.Draw(img)
         cx = W / 2 - tw / 2
@@ -153,7 +171,7 @@ def corner_logo(fr):
         _corner = (al[..., None] * 0.95, sh[..., None])
     al, sh = _corner
     hh, ww = al.shape[:2]  # under the subtitles, where "eslarma.uz" used to be (owner 2026-11-29)
-    x, y = W // 2 - ww // 2, int(H * float(SET.get("sub_y", 0.775))) + 44
+    x, y = W // 2 - ww // 2, int(H * float(SET.get("sub_y", 0.775))) + 58
     roi = fr[y:y + hh, x:x + ww].astype(np.float32)
     roi = roi * (1 - sh)                       # shadow
     roi = roi * (1 - al) + 255.0 * al          # white arch
@@ -265,6 +283,7 @@ def main(plan_path):
             ls = []
             for l in s["layers"]:
                 im = cv2.imread(l["png"], cv2.IMREAD_UNCHANGED)
+                if l.get("paint") and white_bg(): im = whiten(im[..., :3])
                 if im.shape[2] == 3: im = np.dstack([im, np.full(im.shape[:2], 255, np.uint8)])
                 ls.append((im, l["depth"], l))  # uint8 in memory; float32 per frame (RAM)
             imgs.append(ls)
@@ -275,7 +294,7 @@ def main(plan_path):
     words = plan["words"]
     keywords = {k.lower() for k in plan.get("keywords", [])}
     chunks = chunk_words(words, keywords)
-    tex, vig = paper_texture()
+    tex, vig = (None, None) if white_bg() else paper_texture()
     n = int(round(dur * FPS))
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
                             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17",
@@ -323,7 +342,7 @@ def main(plan_path):
             prev = shot(idx - 1, t)
             a = ease((t - s["start"]) / XF)
             fr = prev * (1 - a) + fr * a
-        fr = np.clip(fr * tex * vig, 0, 255).astype(np.uint8)
+        fr = np.clip(fr if tex is None else fr * tex * vig, 0, 255).astype(np.uint8)
         if brand_on():
             fr = brand_grade(fr)
         ch = next((c for c in chunks if c["s"] - 0.05 <= t <= c["e"]), None)

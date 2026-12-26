@@ -411,8 +411,8 @@ concretely that the viewer, seeing it while the words sound, understands the MEA
 For each shot you get: the spoken words (Uzbek), their meaning (Russian), what the viewer must see, the role of the words.
 
 HOUSE STYLE (owner 2026-12-09, approved samples; the style words are added by the program, do NOT write them yourself):
-a delicate watercolor and ink sketch on white paper — ONE clear subject in the middle, soft washes, lots of white paper around it,
-the edges fade into the paper. Viewers must not be able to tell it was made by AI. So every picture is simple, calm and natural:
+a delicate watercolor and ink sketch on a plain pure white background — ONE clear subject in the middle, large and easy to recognise
+on a phone, nothing painted behind it, the edges fade into the white. Viewers must not be able to tell it was made by AI. So every picture is simple, calm and natural:
 - ONE subject, 2-5 concrete things, nothing crowded. A still life or a place is often the most beautiful answer
   (a dastarkhan with plov, round non bread, a blue-white teapot and pomegranates; Madinah's green dome; a sapling in dry soil).
 - Mix pictures with people and pictures of only things, places, nature and light.
@@ -444,6 +444,11 @@ HANDS (owner 2026-12-09: old reels had 4 and 7 fingers - this must never happen 
 SIZES: doors, gates and windows fill their frames; every thing has its real size next to people and walls.
 
 Meaning rules:
+- TEST EVERY PICTURE (owner 2026-12-26, a reel about patience showed boots, a jug, a window and a scale: nobody understood them): a
+  viewer with the sound OFF must guess the idea of these words from the picture alone. If he could not, choose another picture.
+- FORBIDDEN as fillers: a jug, bowl, basket, fruit, window, shutter, signpost, book, lamp or stone that has nothing to do with the words.
+- Prefer an ACTION or a CHANGE OF STATE (a man still digging beside one tiny sprout = he works and sees no result yet; the same tree full
+  of fruit = the reward) to a thing that just stands there. Words that continue one thought continue one picture story.
 - Show the MEANING, not single words. Idioms by meaning ("ko'rpangga qarab oyoq uzat" = a too short quilt on a floor mattress).
 - Abstract ideas become a concrete everyday Uzbek thing or situation (greed = an overflowing dish beside an empty one; patience =
   a small sapling in dry soil with a watering can; time = an hourglass on a windowsill).
@@ -706,10 +711,9 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
     no_people = ("\n\nTHIS TALK IS ABOUT THE PROPHET ﷺ: in EVERY shot of this reel paint NO people, NO hands, NO figures"
                  " at all — only things, food, places, nature and light that show the meaning.") if sacred else ""
     worn = worn_places(plan["rid"]) if plan.get("rid") else []
-    variety = ("\n\nVARIETY (owner 2026-12-09: the reels looked the same): every shot is a DIFFERENT subject in a DIFFERENT place —"
-               " the same place at most twice in this reel and never in two neighbouring shots; mix still lifes, nature, buildings,"
-               " workshops, roads, water, sky, seasons. Think of a fresh picture for these exact words, not a usual one."
-               + (f" USED TOO OFTEN in the last reels, choose other places and subjects: {', '.join(worn)}." if worn else ""))
+    variety = ("\n\nCLEAR FIRST, THEN DIFFERENT (owner 2026-12-26): neighbouring shots differ in framing and subject, but never pay for"
+               " variety with an unclear picture. The main image of the talk may come back 2-3 times in a NEW STATE (dry, growing, full of fruit)."
+               + (f" Often used in the last reels, avoid when something else is just as clear: {', '.join(worn)}." if worn else ""))
     for c0 in range(0, len(rows), 10):
         part = rows[c0:c0 + 10]
         keep = f"\n\nTHE HERO OF THIS REEL (copy word for word): {hero}" if hero and not sacred else ""
@@ -748,7 +752,7 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
     for n, k in enumerate(order):
         pl = places_of(got[k])
         prev = places_of(got[order[n - 1]]) if n else []
-        if any(seen.get(p, 0) >= 2 for p in pl) or (n and set(pl) & set(prev)):
+        if any(seen.get(p, 0) >= 3 for p in pl) or (n and set(pl) & set(prev)):
             again.append(k)
         for p in pl:
             seen[p] = seen.get(p, 0) + 1
@@ -1198,7 +1202,9 @@ def cmd_plan(src):
         sc, label = pick[i]["scene"], str(pick[i].get("label") or "")
         if i in dshot:
             d = dshot[i]
-            if shots and p["start"] - shots[-1]["start"] < 1.4:
+            # a filler ("Ya'ni,", "bu degani,") has no picture of its own: painted ones only confused the viewer (0052, 2026-12-26)
+            if shots and (p["start"] - shots[-1]["start"] < 1.4 or
+                          (art_mode() == "flux" and len(p["text"].split()) <= 2 and p["start"] - shots[-1]["start"] < 3.5)):
                 shots[-1]["says"] += " " + p["text"]
                 continue
             sh = {"start": 0.0 if not shots else p["start"], "says": p["text"], "label": "", "visual": ""}
@@ -1432,7 +1438,8 @@ def art_shot(jpg, name, i, s):
         zoom, focus = (1.38, 1.5), (.5, .45)
     kind, n = ART_AIR.get(s.get("palette"), ["dust", 24])
     n = min(n, 10)  # owner 2026-12-09: a calm paper page, only a few drifting specks
-    return {"start": float(s["start"]), "move": mv, "layers": [{"png": png, "depth": 1.0}], "screen_particles": [[kind, n, [0, 100, 1080, 1500]]],
+    return {"start": float(s["start"]), "move": mv, "layers": [{"png": png, "depth": 1.0, "paint": True}],
+            "screen_particles": [] if str(settings().get("paper", "0")) != "1" else [[kind, n, [0, 100, 1080, 1500]]],  # owner 2026-12-26: nothing on the white
             "cam": {"zoom": list(zoom), "focus": list(focus)}}
 
 
