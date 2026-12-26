@@ -239,6 +239,11 @@ def main(src, source):
         if np.abs(f0.astype(int) - f1.astype(int)).mean() < 1.2:
             still.append(k + 1)
     lens = [e - s for s, e, _ in shots]
+    # owner 2026-12-26: pictures are completely still (camera_on=0), so "a shot must move" may not fail the reel any more;
+    # blank frames and too long shots still do
+    from auto_reel import settings
+    if str(settings().get("camera_on", "1")) == "0":
+        still = []
     put(6, "motion", not still and not blank and max(lens) <= 6.5,
         f"still shots {still or '-'}; blank {blank or '-'}; longest shot {max(lens):.1f}s")
     subs = plan.get("subtitles", {})
