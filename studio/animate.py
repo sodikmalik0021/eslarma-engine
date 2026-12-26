@@ -97,7 +97,8 @@ def draw_subtitle(frame, chunk, t, keywords, handle):
             alpha = a if spoken else 0.0  # words appear one by one, in sync with speech
             base = np.array(img.getpixel((int(cx), y)))
             c = tuple(int(base[k] + (col[k] - base[k]) * alpha) for k in range(3))
-            d.text((cx, y), w["w"], font=f, fill=c, anchor="lm")
+            if alpha > 0.02:  # an unspoken word was drawn in one background colour: a faint smudge over the picture
+                d.text((cx, y), w["w"], font=f, fill=c, anchor="lm")
             cx += f.getlength(w["w"] + " ")
     if handle:  # the handle under the subtitles is off: the logo sits in the corner instead
         d = ImageDraw.Draw(img)
@@ -280,6 +281,7 @@ def main(plan_path):
                             "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17",
                             "-pix_fmt", "yuv420p", plan["video_only"]], stdin=subprocess.PIPE)
     XF = 0.6
+    still_cache = {}
     def shot(i, t):
         s = scenes[i]; lt = (t - s["start"]) / max(s["end"] - s["start"], 0.1)
         if s.get("video"):
@@ -287,6 +289,12 @@ def main(plan_path):
             for p in s.get("_screen_particles", []):
                 p.draw(fr, t)
             return fr
+        if s.get("layers") and str(SET.get("camera_on", "1")) == "0":
+            # owner 2026-12-26: completely still. camera_on=0 used to reach only plain pictures; paintings (layers) still zoomed
+            if i not in still_cache:
+                still_cache.clear() if len(still_cache) > 1 else None
+                still_cache[i] = L.composite([(im.astype(np.float32), d) for im, d, _ in imgs[i]], 0.0, "push", W, H, {"zoom": [1.0, 1.0], "focus": [0.5, 0.5]})
+            return still_cache[i].copy()
         if s.get("layers"):
             lay = []
             for img, depth, spec in imgs[i]:
