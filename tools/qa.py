@@ -214,8 +214,12 @@ def main(src, source):
             # pictures the director rebuilt are not "unclear": only phrases whose MEANING stayed unclear count
             clip_ok = len([u for u in plan.get("unclear") or [] if u.get("why") == "meaning unclear"]) <= 0.3 * len(plan["meanings"])
         bad1 = g("words_match").get("bad_shots") or []
-        put(1, "words = picture", g("words_match").get("ok") and score >= 8 and len(bad1) <= 1 and (strong or clip_ok)
-            and not any("fallback" in f or "repetitive" in f for f in flags),
+        # owner 2026-12-26: lectures stopped for 2 weeks because the strong judge (Gemini) and CLIP were unavailable and
+        # "art not checked" alone failed every reel. The local vision judge (gemma3:12b) now counts when it is sure (>= 9/10).
+        local_ok = bool(rmodel) and str(rmodel).startswith("local:") and score >= 9
+        hard_flags = [f for f in flags if ("fallback" in f or "repetitive" in f) and "art not checked" not in f]
+        put(1, "words = picture", g("words_match").get("ok") and score >= 8 and len(bad1) <= 1 and (strong or clip_ok or local_ok)
+            and not hard_flags,
             f"{g('words_match').get('note', '')} score {score}/10 ({rmodel}); bad shots {bad1}; clip {c}; flags {flags}")
         put(3, "perspective", g("perspective").get("ok"), f"{g('perspective').get('note', '')} bad {g('perspective').get('bad_shots')}")
         put(2, "recognizable", g("recognizable").get("ok"), f"{g('recognizable').get('note', '')} bad {g('recognizable').get('bad_shots')}")
