@@ -52,6 +52,11 @@ def assign(queue, state, now=None):
     if not slot:
         return None, None
     zikr = slot[11:16] in zikr_slots(state)  # zikr slots take zikr reels, the other slots take the lecture reels
+    if zikr:  # owner 2026-12-26: zikr reels only once every 2 days (lectures are the main content)
+        every = float(state.get("zikr_every_days", 2))
+        last = max((parse(i.get("published_at")) for i in queue if i.get("type") == "zikr" and i.get("status") == "published" and parse(i.get("published_at"))), default=None)
+        if last and (now or datetime.now(timezone.utc)) - last < timedelta(days=every) - timedelta(hours=3):
+            return None, None
     ready = sorted((i for i in queue if i.get("status") == "ready" and (i.get("type") == "zikr") == zikr), key=lambda i: i.get("ready_at") or "")
     if ready:
         ready[0].update(status="approved", slot=slot)
