@@ -523,6 +523,26 @@ def is_sacred(text):
     return any(w in t for w in SACRED_WORDS)
 
 
+def sacred_phrases(ph, role):
+    """owner 2026-12-26: ordinary people (no face) may be drawn in a talk that only QUOTES the Prophet ﷺ. Returns the numbers of the phrases
+    that stay without people (the phrase before the mention, the whole quote, at least 4 phrases after it), or None = the whole reel."""
+    hits = [i for i, p in enumerate(ph) if is_sacred(p["text"])]
+    if not hits:
+        return set() if not is_sacred(" ".join(p["text"] for p in ph)) else None
+    if not role:  # the talk was not analysed: be careful
+        return None
+    out = set()
+    for i in hits:
+        end = i + 4
+        while end + 1 < len(ph) and role.get(end + 1, {}).get("role") == "hadith_or_ayah":
+            end += 1
+        beg = i - 1
+        while beg - 1 >= 0 and role.get(beg, {}).get("role") == "hadith_or_ayah":
+            beg -= 1
+        out |= set(range(max(0, beg), min(len(ph), end + 1)))
+    return None if len(out) > 0.5 * len(ph) else out  # a story about him: nobody is drawn at all
+
+
 def has_people(pr):
     import re
     return bool(re.search(PEOPLE_RX, str(pr), re.I))
@@ -662,7 +682,9 @@ def fix_art(items, got, out, sacred=False):
     check). A picture nobody could look at is reported, never trusted blindly."""
     import flux_art, shutil
     fixed, left, unchecked = 0, [], []
+    whole, only = (sacred, set()) if isinstance(sacred, bool) else (False, set(sacred))
     for it in items:
+        sacred = whole or it["prompt"] in only
         jpg = got.get(it["name"])
         if not jpg:
             continue
@@ -706,10 +728,22 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
                     + (f" || MUST SEE: {d.get('see')}" if d.get("see") and d.get("see") not in ("library", "literal", "variety") else "")
                     + (f" || ROLE: {ROLE_RU.get(rl, rl)}" if rl != "own_view" else ""))
     got, hero = {}, ""
-    sacred = is_sacred(speech)  # the talk is about the Prophet ﷺ or his companions: this whole reel has no people and no hands
+    quiet = sacred_phrases(ph, role) if is_sacred(speech) else set()  # None = the whole reel has no people and no hands
+    t_of = [p["start"] for p in ph]
+    def shot_sacred(k):  # every phrase heard while this picture is on the screen
+        if quiet is None:
+            return True
+        nxt = next((full[j]["start"] for j in heads if j > k), 1e9)
+        return any(full[k]["start"] - 0.05 <= t_of[i] < nxt - 0.05 for i in quiet) or is_sacred(full[k]["says"])
+    strict = {k for k in heads if shot_sacred(k)}
+    sacred = quiet is None
     plan["sacred"] = sacred
+    print(f"sacred: whole reel {sacred}, shots without people {len(strict)} of {len(heads)}", flush=True)
     no_people = ("\n\nTHIS TALK IS ABOUT THE PROPHET ﷺ: in EVERY shot of this reel paint NO people, NO hands, NO figures"
-                 " at all — only things, food, places, nature and light that show the meaning.") if sacred else ""
+                 " at all — only things, food, places, nature and light that show the meaning.") if sacred else (
+                 f"\n\nIN THIS REEL THE PROPHET ﷺ IS QUOTED. In shots {sorted(strict)} paint NO people, NO hands, NO figures at all, only things, places,"
+                 " nature and light. In ALL OTHER shots ordinary people of today are allowed and wanted (face turned away, not visible):"
+                 " show what the viewer himself does in his life (this overrides the rule about the whole talk).") if strict else ""
     worn = worn_places(plan["rid"]) if plan.get("rid") else []
     variety = ("\n\nCLEAR FIRST, THEN DIFFERENT (owner 2026-12-26): neighbouring shots differ in framing and subject, but never pay for"
                " variety with an unclear picture. The main image of the talk may come back 2-3 times in a NEW STATE (dry, growing, full of fruit)."
@@ -730,8 +764,8 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
                 continue
             if k in heads and len(pr.split()) >= 30:
                 got[k] = unportrait(pr)
-    if sacred:  # a person or a hand slipped in: ask once more for things only, else a safe still life
-        bad = [k for k, v in got.items() if has_people(v)]
+    if strict:  # a person or a hand slipped in: ask once more for things only, else a safe still life
+        bad = [k for k, v in got.items() if k in strict and has_people(v)]
         if bad:
             r, _ = ask(PAINTER_RULES + no_people + "\n\nRewrite these pictures WITHOUT any people, hands or figures (things and places only):\n"
                        + "\n".join(f"{k}: WORDS: {full[k]['says']} || OLD: {got[k]}" for k in bad),
@@ -745,7 +779,7 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
                     got[k] = pr
             for n, k in enumerate(k for k in bad if has_people(got[k])):
                 got[k] = SACRED_SAFE[(k + n) % len(SACRED_SAFE)]
-        hero = ""
+        hero = "" if sacred else hero
         print(f"sacred talk: no people; {len(bad)} pictures rewritten", flush=True)
     order = sorted(got)  # one place in too many shots (or in two neighbouring ones): those shots get another place
     seen, again = {}, []
@@ -767,10 +801,11 @@ def flux_prompts(plan, full, ph, mean, role, dshot, speech):
                 k, pr = int(y["k"]), " ".join(str(y.get("prompt") or "").split())
             except Exception:
                 continue
-            if k in again and len(pr.split()) >= 25 and not (sacred and has_people(pr)):
+            if k in again and len(pr.split()) >= 25 and not (k in strict and has_people(pr)):
                 got[k] = unportrait(pr); n_new += 1
         print(f"variety: {len(again)} pictures repeated a place, {n_new} rewritten", flush=True)
     plan["hero"] = hero
+    plan["sacred_visuals"] = [got[k] for k in sorted(strict) if k in got]  # the picture checker is strict for these
     last = ""
     for k, s in enumerate(full):
         if not s.get("continues"):
@@ -1333,7 +1368,8 @@ def paint(plan, shots, rid):
             got.update(flux_art.generate(rest, out))
         unchecked = []
         try:
-            left, unchecked = fix_art(items, got, out, bool(plan.get("sacred")))
+            quiet_vis = set(plan.get("sacred_visuals") or [])
+            left, unchecked = fix_art(items, got, out, True if plan.get("sacred") else quiet_vis)
             # 2026-12-11: the free web painters used for repainting are dead (404/503), so thrown-away pictures stayed empty and
             # the reel stopped at 15 of 18. One more Kaggle round paints them again (things only, new seeds) and checks them.
             if left and os.path.exists(os.path.expanduser("~/.kaggle/kaggle.json")):
@@ -1345,7 +1381,7 @@ def paint(plan, shots, rid):
                 ok2 = 0
                 for it in again:
                     f2 = os.path.join("/tmp/kout/out", it["name"] + ".jpg")
-                    v = _check(f2, bool(plan.get("sacred"))) if os.path.exists(f2) else None
+                    v = _check(f2, True) if os.path.exists(f2) else None
                     if v is not None and v.get("ok", False):
                         dst = os.path.join(out, it["name"] + ".jpg"); shutil.copy(f2, dst); got[it["name"]] = dst; ok2 += 1
                     elif v is not None:
