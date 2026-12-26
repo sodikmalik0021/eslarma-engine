@@ -26,6 +26,8 @@ def camera(img, t, move):
         "left":   (1.10, 1.12, 0.05, -0.05, 0, 0),
         "right":  (1.10, 1.12, -0.05, 0.05, 0, 0),
     }[move]
+    if str(SET.get("camera_on", "1")) == "0":  # owner 2026-12-26: completely still pictures (motion hurt quality)
+        z0, z1, dx0, dx1, dy0, dy1 = 1.0, 1.0, 0, 0, 0, 0
     z = base * (z0 + (z1 - z0) * e)
     cx = w / 2 + (dx0 + (dx1 - dx0) * e) * w
     cy = h / 2 + (dy0 + (dy1 - dy0) * e) * h
