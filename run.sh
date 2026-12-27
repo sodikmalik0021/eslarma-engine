@@ -24,12 +24,16 @@ setup() {
   pg config user.name "eslarma-bot"; pg config user.email "eslarma-bot@users.noreply.github.com"
   # jobs change data/*.json at the same time: merge them by meaning instead of stopping on a conflict (lost reels, 2026-12-07)
   mkdir -p $P/.git/info; grep -qs "merge=jsondata" $P/.git/info/attributes || echo "data/*.json merge=jsondata" >> $P/.git/info/attributes
+  # 2026-12-27: two jobs wrote the time into data/tick at once -> conflict -> the save failed and a due reel was not published
+  grep -qs "merge=keepmine" $P/.git/info/attributes || printf "data/tick merge=keepmine\ndata/logs/* merge=keepmine\ndata/panel/* merge=keepmine\n" >> $P/.git/info/attributes
+  pg config merge.keepmine.name "keep mine"; pg config merge.keepmine.driver true
   pg config merge.jsondata.name "eslarma json"; pg config merge.jsondata.driver "python3 $PWD/tools/merge_json.py %O %A %B"
   C=$(python3 -c "import json;print(json.load(open('data/state.json')).get('owner_chat_id') or '')"); [ -n "$C" ] && echo "::add-mask::$C"
   return 0
 }
 
 beat() { # publish what is due: the private repo's own Actions minutes ran out (2026-12-07), so the public engine runs its tick
+  [ -n "${COMPOSIO_API_KEY:-}" ] || { echo "no publishing key in this job: the clock job publishes"; return 0; }
   fresh; date -u +%FT%TZ > data/tick; save "tick" data
   if [ -n "${COMPOSIO_API_KEY:-}" ]; then (cd $P && timeout -k 20 25m bash tools/tick.sh) || echo "publisher tick failed"; else echo "COMPOSIO_API_KEY is not set: nothing published"; fi
 }
