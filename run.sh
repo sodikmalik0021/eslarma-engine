@@ -76,9 +76,11 @@ for i in q:
 json.dump(q, open("data/queue.json", "w"), ensure_ascii=False, indent=1)
 EOF
     save "engine: $S has no source video" data; return 1; }
+  E3=$(python3 -c "import json;print(int((json.load(open('data/state.json')).get('settings') or {}).get('engine3d','1')!='0'))")
   for st in "plan:план:80m" "render:рендер:285m" "check:проверка звука:15m" "qa:чек-лист качества:40m"; do
     IFS=: read -r a name lim <<< "$st"; echo "== $a $(date +%H:%M)"
     if [ $a = qa ]; then C="python3 tools/qa.py $S /tmp/$S"; else C="python3 tools/auto_reel.py $a $S /tmp/$S"; fi
+    [ "$E3" = 1 ] && [ $a != check ] && C="python3 tools/reel3d.py $a $S /tmp/$S"
     timeout $lim $C >> $LOG 2>&1 || { fail "$name"; return 1; }
   done
   rm -rf /tmp/media; pg worktree prune
@@ -88,7 +90,7 @@ EOF
   save "engine: plan + QA $ID" data || true
   fresh
   python3 tools/route.py ok "$S" out/eslarma_$ID.mp4 1 >> $LOG 2>&1
-  timeout 10m python3 tools/auto_reel.py learn "$S" /tmp/$S >> $LOG 2>&1 || true  # self-review: the program learns from its own mistakes
+  [ "$E3" = 1 ] || timeout 10m python3 tools/auto_reel.py learn "$S" /tmp/$S >> $LOG 2>&1 || true  # self-review: the program learns from its own mistakes
   save "engine: route $S" data
   echo "finished; ready: $(count ready)"
 }
@@ -147,6 +149,14 @@ sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcac
 sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg librsvg2-bin fonts-inter > /dev/null
 pip install --quiet "opencv-python-headless<5" numpy pillow faster-whisper
 
+# 3D style (owner 2026-12-27): the pictures are ready things, the local model is needed only for the text of a NEW lecture
+python3 - <<'EOF' && return 0
+import json, os, sys
+st = json.load(open("data/state.json")).get("settings") or {}
+q = [i for i in json.load(open("data/queue.json")) if i.get("status") == "downloaded" and i.get("video_asset")]
+ready = lambda i: os.path.exists(f"data/plans/{i['video_asset'][4:-4]}.json")
+sys.exit(0 if st.get("engine3d", "1") != "0" and q and all(ready(i) for i in q) else 1)
+EOF
 curl -fsSL https://ollama.com/install.sh | sh > /dev/null 2>&1
 sudo systemctl stop ollama 2>/dev/null || true
 nohup env OLLAMA_MODELS=$HOME/.ollama/models ollama serve > /tmp/ollama.log 2>&1 &
