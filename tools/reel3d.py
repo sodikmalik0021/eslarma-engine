@@ -17,7 +17,7 @@ D = [(a, b.split()) for a, b in (
     ("qarz|nasiya|kredit|foiz$|yuk$|yukni", "weight"), ("majbur|qulchilik|zanjir", "chain"), ("mansab|podsho|toj$|taxt$", "crown"),
     ("hadya|hadiya|sovg'a|ne'mat", "gift"), ("farzand|chaqaloq|go'dak|bolasi|bolani|bolalar|bola$|bolangiz|bolam", "cradle"), ("himoya|saqla[dny]|asra[dyn]|panoh|balodan|balolardan", "shield"),
     ("jahannam|do'zax|olov|g'azab|jazo", "fire"), ("qur'on|oyat|kitob|hadis|dalil|o'qiy|o'qish|ilm$|ilmni|darslik", "book"), ("dori|shifo|kasal|bemor", "medicine"),
-    ("biznes|tijorat|savdo|do'kon", "shop"), ("bozor|xarid", "basket"), ("mehnat|peshona|terlab", "shovel"), ("ishxona|ishing|ishini|ishlab$|ishlayot|ishga$|ishdan|ishi$|kasb", "briefcase"),
+    ("biznes|tijorat|savdo|do'kon", "shop"), ("bozor|xarid", "basket"), ("sheyf|uvol", "briefcase"), ("mehnat|peshona|terlab", "shovel"), ("ishxona|ishing|ishini|ishlab$|ishlayot|ishga$|ishdan|ishi$|kasb", "briefcase"),
     ("daromad|oylig|maosh|xazina", "moneybag"), ("boylik|boyib|boy$|tilla|oltin", "coins"), ("pul(?!siz)|dollar|so'm$|puli", "money coins moneybag"),
     ("adolat|halol|taroz|insof", "scales"), ("maqsad", "target"), ("sabr|umr", "hourglass"), ("vaqt|soat|darrov|hozir$|kechiks|kechikib", "clock"),
     ("ildiz|tomir ot", "roots"), ("daraxt", "tree"), ("o'smay|o'sadi|o'sib|ko'karad", "sprout2"), ("uxla|uyqu|yotoq", "bed"), ("tun$|tunda|kechasi|kechqurun|oqshom", "moonstars"), ("quyosh|tong$|tongda|sahar", "sunny"),
@@ -145,6 +145,11 @@ def cmd_plan(src, video):
     print("3d plan:", len(ph), "phrases, things on screen", f"{cover:.0%}", "agreement", t.get("agreement"))
     for a in ph: print(f"  {a['start']:6.2f} {a['thing'] or '-':11}", " ".join(("*" if j == a["key"] else "") + w for j, (w, _) in enumerate(a["words"])))
     if (t.get("agreement") or 0) < MIN_AGREE: raise SystemExit("speech is not clear enough: the words on the screen could be wrong")
+    run = bare = long_ = 0  # 2026-12-27 (0077): 9 seconds of bare words at the start, one phrase stood still for 7 seconds
+    for a in ph:
+        d = a["end"] - a["start"]; long_ = max(long_, d); run = 0 if a["thing"] else run + d; bare = max(bare, run)
+    if bare > 6: raise SystemExit(f"{bare:.0f} seconds in a row without a thing: new things are needed for this lecture")
+    if long_ > 6.5: raise SystemExit(f"one phrase stands still for {long_:.0f} seconds: part of the speech was not recognised")
     if cover < MIN_COVER: raise SystemExit(f"only {cover:.0%} of the reel has a thing: new things are needed for this lecture")
 
 
