@@ -1,0 +1,25 @@
+name: test3d
+# self-test: a lecture is made from the bare video, as if it were new (no saved text). Nothing is saved or published; only numbers are printed.
+on:
+  workflow_dispatch:
+    inputs: { src: { description: "source video", default: "src_0057.mp4" } }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}", LOCAL_MODEL: "gemma3:12b" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
+      - uses: actions/cache/restore@v4
+        with: { path: ~/.ollama/models, key: models-1 }
+      - run: |
+          S="${{ inputs.src }}"; ID=${S#src_}; ID=${ID%.mp4}
+          bash run.sh setup; rm -f data/plans/$ID.json data/transcripts/$S*
+          python3 -c "import json;q=json.load(open('data/queue.json'));[i.update(status='downloaded') for i in q if i.get('video_asset')=='$S'];json.dump(q,open('data/queue.json','w'))"
+          bash run.sh machine > /dev/null 2>&1; date +%H:%M
+          git -C priv fetch -q --depth 1 origin refs/heads/videos && git -C priv show "FETCH_HEAD:$S" > /tmp/$S
+          for a in plan render qa; do python3 tools/reel3d.py $a $S /tmp/$S > /tmp/$a.log 2>&1 || { echo "FAILED $a"; tail -3 /tmp/$a.log; exit 1; }; echo "$a ok $(date +%H:%M)"; done
+          grep -hE "^3d plan|^QA|^ [0-9]\." /tmp/plan.log /tmp/qa.log | cut -c1-120

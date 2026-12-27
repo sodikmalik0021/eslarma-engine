@@ -121,20 +121,20 @@ def office(q, st, plan, rep):
     prod = runs("produce.yml")
     busy = any(r["status"] != "completed" for r in prod)
     last_p = max([ts(i.get("ready_at")) for i in lec if i.get("ready_at")] + [None], key=lambda x: x or datetime.min.replace(tzinfo=timezone.utc))
-    add("lectures", "Режиссёр лекций", "Делает ролики-лекции домлы: слышит речь, ставит кадры по смыслу",
+    add("lectures", "Режиссёр лекций", "Делает лекции домлы в 3D-стиле: слышит речь, ставит крупные слова точно под голос",
         "work" if busy else ("ok" if ready(lec) else "warn"),
         ("Сейчас делает лекцию. " if busy else "") + f"Готово к выходу: {ready(lec)}. На переделке: {held}.", last_p)
     last_z = max([ts(i.get("ready_at")) for i in zk if i.get("ready_at")] + [None], key=lambda x: x or datetime.min.replace(tzinfo=timezone.utc))
     add("zikr", "Мастер зикров", "Делает зикры по 33, «99 имён» и викторины с живым голосом",
         "ok" if ready(zk) >= 2 else "warn", f"Готово к выходу: {ready(zk)}.", last_z)
-    art = (st.get("settings") or {}).get("art_on", "0")
-    fails = [x for x in (j(f"data/qa/{(i.get('video_asset') or '')[4:-4]}.json", {}) for i in lec[-12:]) if "painted" in str(x)]
-    add("painter", "Художник", "Рисует картинки к лекциям (FLUX на бесплатной видеокарте Kaggle)",
-        "ok" if art in ("0", "") else ("warn" if fails else "ok"),
-        "Сейчас лекции идут в старом рисованном стиле, новый художник на проверке." if art in ("0", "") else ("Kaggle не дорисовывает картинки." if fails else "Рисует."))
+    p3 = [p for p in (j(f"data/plans/{(i.get('video_asset') or '')[4:-4]}.json", {}) for i in lec) if p.get("style") == "3d" and p.get("cover3d")]
+    want = list(j("data/things_wanted.json", {}))[:4]
+    add("painter", "Художник", "Ставит к словам домлы 3D-предметы из нашей библиотеки: белый фон, без людей и лиц", "ok",
+        (f"Собрал в 3D лекций: {len(p3)}, предмет на экране в среднем {sum(p['cover3d'] for p in p3) / len(p3):.0%} времени." if p3 else "Библиотека 3D-предметов готова.")
+        + (f" Просит добавить предметы для слов: {', '.join(want)}." if want else ""))
     day = [x for x in (j(f"data/qa/{(i.get('video_asset') or '')[4:-4]}.json", {}) for i in q[-20:]) if x]
     ok_n = sum(bool(x.get("pass")) for x in day)
-    add("qa", "Контролёр качества", "Проверяет каждый ролик до выхода и не пускает брак",
+    add("qa", "Контролёр качества", "Проверяет 9 пунктов до выхода: слова, предметы, белый фон, звук, обложку. Брак не пускает",
         "ok", f"Из последних {len(day)} роликов пропустил {ok_n}, остановил {len(day) - ok_n}.")
     with_cap = sum(bool(j(f"data/plans/{(i.get('video_asset') or '')[4:-4]}.json", {}).get("caption")) for i in q if i.get("status") in ("ready", "approved"))
     add("captions", "Автор подписей", "Пишет подпись, хэштеги и обложку к каждому ролику",

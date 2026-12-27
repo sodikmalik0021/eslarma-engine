@@ -98,15 +98,41 @@ def phrases(src, plan):
     return ph, t
 
 
+def new_text(src):
+    """speech -> words, title, caption and comment by the old planner; it is stopped before it starts to choose pictures"""
+    import auto_reel as A
+    got, calm, split = {}, A.calm_texts, A.phrases_of
+    class Enough(Exception): pass
+    def keep(plan): got["p"] = calm(plan); return got["p"]
+    def stop(*a): raise Enough()
+    A.calm_texts, A.phrases_of = keep, stop
+    try: A.cmd_plan(src)
+    except Enough: pass
+    finally: A.calm_texts, A.phrases_of = calm, split
+    if not got.get("p"): raise SystemExit("no text from the planner")
+    return got["p"]
+
+
+def wanted(ph):
+    """words that had no thing: the painter's list of what to add to the library"""
+    f = os.path.join(ROOT, "data/things_wanted.json")
+    try: d = json.load(open(f, encoding="utf-8"))
+    except Exception: d = {}
+    for a in ph:
+        w = low(a["words"][a["key"]][0])
+        if not a["thing"] and len(w) > 4 and not WEAK.match(w): d[w] = d.get(w, 0) + 1
+    json.dump(dict(sorted(d.items(), key=lambda x: -x[1])[:150]), open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
 def cmd_plan(src, video):
-    from auto_reel import paths, cmd_plan as text_plan
+    from auto_reel import paths
     rid, tpath, ppath = paths(src)
     ok = False
     try:
         p = json.load(open(ppath, encoding="utf-8")); ok = bool(p.get("subtitles") and p.get("hook") and p.get("caption")) and os.path.exists(tpath)
     except Exception: p = None
     if not ok:  # a new lecture: speech -> text, title and caption with the old planner, pictures switched off
-        os.environ["ART_MODE"] = "0"; text_plan(src); p = json.load(open(paths(src)[2], encoding="utf-8"))
+        p = new_text(src); rid, tpath, ppath = paths(src)
     ph, t = phrases(src, p); dur = float(t.get("duration") or p["duration"])
     for a in ph:
         if a["words"][0][0] == "Arabcha": a["thing"] = "book"
@@ -115,6 +141,7 @@ def cmd_plan(src, video):
     p.update(style="3d", phrases=ph, duration=dur, doubts=[], unclear=[], cover3d=round(cover, 2), agreement=t.get("agreement"),
              shots=[{"start": a["start"], "says": " ".join(w for w, _ in a["words"]), "scene": a["thing"] or "words"} for a in ph], quality_flags=[], model="reel3d dictionary")
     json.dump(p, open(paths(src)[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    wanted(ph)
     print("3d plan:", len(ph), "phrases, things on screen", f"{cover:.0%}", "agreement", t.get("agreement"))
     for a in ph: print(f"  {a['start']:6.2f} {a['thing'] or '-':11}", " ".join(("*" if j == a["key"] else "") + w for j, (w, _) in enumerate(a["words"])))
     if (t.get("agreement") or 0) < MIN_AGREE: raise SystemExit("speech is not clear enough: the words on the screen could be wrong")
