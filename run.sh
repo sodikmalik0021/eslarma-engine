@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 2026-12-28: pull ONLY main - a plain pull also downloaded the big videos/media branches and hung for 10 min
 # Engine entry points. Code is here (public); all content lives in the private repository checked out into ./priv.
 #   run.sh setup | beat | produce
 # Stage output goes to priv/data/logs (private), the public log shows only step names and results.
@@ -12,10 +13,10 @@ save() { # save "<message>" paths... : commit to the private repo, survive concu
   pg add -A "$@" 2>/dev/null
   pg diff --cached --quiet && return 0
   pg commit -qm "$m"
-  for k in 1 2 3 4 5; do pg pull -q --rebase && pg push -q origin HEAD:main && return 0; pg rebase --abort 2>/dev/null; sleep $((k * 4)); done
+  for k in 1 2 3 4 5; do pg pull -q --rebase origin main && pg push -q origin HEAD:main && return 0; pg rebase --abort 2>/dev/null; sleep $((k * 4)); done
   echo "save failed"; return 1
 }
-fresh() { pg pull -q --rebase || { pg rebase --abort 2>/dev/null; pg fetch -q origin main && pg reset -q --hard FETCH_HEAD; }; }
+fresh() { pg pull -q --rebase origin main || { pg rebase --abort 2>/dev/null; pg fetch -q origin main && pg reset -q --hard FETCH_HEAD; }; }
 count() { python3 -c "import json,sys;q=json.load(open('data/queue.json'));print(sum(i.get('status') in sys.argv[1:] for i in q))" "$@"; }
 
 setup() {
