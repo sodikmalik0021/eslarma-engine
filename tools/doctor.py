@@ -88,6 +88,12 @@ def report(problems, fixed):
 if __name__ == "__main__":
     p, f = main()
     report([x for x in p if x], f)
+    for mod in ("sources", "watch"):  # owner 2026-12-28: find new lessons by itself, warn BEFORE a publication fails
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            __import__(mod).main()
+        except Exception as e:
+            print(mod, "failed:", e)
     try:  # owner 2026-12-26: the office really works - owner's tasks are routed, done and verified by fact
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import office
