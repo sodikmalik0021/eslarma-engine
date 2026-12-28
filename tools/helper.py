@@ -326,7 +326,7 @@ def publish_changes():
     sh(["git", "config", "user.name", "eslarma-helper"]); sh(["git", "config", "user.email", "eslarma-helper@users.noreply.github.com"])
     sh(["git", "add"] + code); sh(["git", "commit", "-qm", "helper: " + ", ".join(code)])
     for k in range(4):
-        if "error" not in sh("git pull -q --rebase && git push -q origin HEAD:main").lower(): break
+        if "error" not in sh("git pull -q --rebase origin main && git push -q origin HEAD:main").lower(): break
         time.sleep(5 * (k + 1))
     for p in code: CHANGED.discard(p)
 
