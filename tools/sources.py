@@ -71,6 +71,8 @@ def instagram():
 
 def main():
     st, q = j("data/state.json", {}), j("data/queue.json", [])
+    if (st.get("settings") or {}).get("sources_on") != "1":  # owner 2026-12-28: links come only from him via the Telegram bot
+        print("sources: off (owner sends links himself)"); return {}
     seen = j("data/sources_seen.json", {})
     s = st.get("settings") or {}
     known = {str(i.get("url", "")).rstrip("/") for i in q} | {str(i.get("source_key", "")) for i in q}
