@@ -15,4 +15,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
-      - run: bash run.sh setup && timeout 240 python3 tools/doctor.py; GIT_TRACE=1 GIT_TERMINAL_PROMPT=0 timeout 120 bash -x run.sh save "doctor" data
+      - run: bash run.sh setup && timeout 240 python3 tools/doctor.py; GIT_TERMINAL_PROMPT=0 timeout 120 bash run.sh save "doctor" data
