@@ -185,6 +185,8 @@ def put(F, n, al, sc, dy, top):
     if X1 <= X0 or Y1 <= Y0: return
     M[0, 2] -= X0; M[1, 2] -= Y0; fl = cv2.INTER_AREA if k < .8 else cv2.INTER_CUBIC
     pp = np.clip(cv2.warpAffine(p, M, (X1 - X0, Y1 - Y0), flags=fl), 0, 255); aa = np.clip(cv2.warpAffine(a, M, (X1 - X0, Y1 - Y0), flags=fl), 0, 1) * al
+    if k > 1.05:  # owner 2026-12-28 "качество видео плохое": an enlarged thing gets soft -> gentle unsharp mask (same picture, crisper edges)
+        pp = np.minimum(np.clip(pp + .6 * (pp - cv2.GaussianBlur(pp, (0, 0), 1.3)), 0, None), 255 * np.clip(cv2.warpAffine(a, M, (X1 - X0, Y1 - Y0), flags=fl), 0, 1)[..., None])
     R = F[Y0:Y1, X0:X1]; R[:] = np.clip(R * (1 - aa[..., None]) + pp * al, 0, 255)
 
 
@@ -270,7 +272,8 @@ def cmd_render(src, video):
     from auto_reel import paths
     rid, _, ppath = paths(src); plan = json.load(open(ppath, encoding="utf-8")); ph = prepare(plan); dur = plan["duration"]; os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
     out = os.path.join(ROOT, "out", f"eslarma_{rid}.mp4"); tmp = f"/tmp/v3d_{rid}.mp4"
-    P = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-pix_fmt", "yuv420p",
+    # owner 2026-12-28: Instagram re-compresses hard; a 1 Mbps file (crf 17 on white) came out blurry -> give it ~8 Mbps of detail
+    P = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-tune", "animation", "-profile:v", "high", "-level", "4.2", "-b:v", "8M", "-maxrate", "12M", "-bufsize", "16M", "-g", "60", "-pix_fmt", "yuv420p",
                           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-vf", "scale=out_color_matrix=bt709", tmp], stdin=subprocess.PIPE)
     for k in range(int(math.ceil(dur * FPS))): P.stdin.write(frame(ph, k / FPS, dur).tobytes())
     P.stdin.close()
