@@ -73,8 +73,7 @@ def main():
     where = ", ".join(src.get("checked") or []) or "—"
     if not pending and len(ready) < per_day * 2:
         say("no_sources", f"⚠️ Заканчиваются уроки домлы. Готовых роликов: {len(ready)}, новых исходных видео: 0.\n"
-            f"Я сам проверил источники ({where}) — новых видео нет.\nЧтобы уроки не остановились, пришлите ссылки на новые видео домлы"
-            + ("" if (st.get("settings") or {}).get("ig_discovery") == "1" else " или включите автопоиск в Instagram") + ".")
+            "Чтобы уроки не остановились, пришлите в бот ссылки на новые видео домлы.")
     elif days < 2:
         say("low_reserve", f"⚠️ Запас уроков на {days:.1f} дн. (готово {len(ready)}, в работе {len(pending)}). Пришлите ещё видео домлы.", 24)
     for e in src.get("errors") or []:
