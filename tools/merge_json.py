@@ -11,8 +11,10 @@ import json, sys
 MISSING = object()
 
 
-def key(item):
-    return item.get("video_asset") if isinstance(item, dict) else None
+def key(item):  # 2026-12-28: new sources have no video_asset yet -> match them by their link, never fall back to "last job wins"
+    if not isinstance(item, dict):
+        return None
+    return item.get("video_asset") or item.get("source_key") or item.get("url") or item.get("file_id")
 
 
 def merge(o, a, b):
