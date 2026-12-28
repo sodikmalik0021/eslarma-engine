@@ -64,6 +64,19 @@ def text(msg):
     return _curl("sendMessage", {"text": msg[:4000], "disable_web_page_preview": "true"})
 
 
+def alert(msg):
+    """owner 2026-12-28: warnings about problems always reach him, even when the other messages are off (settings.alerts = "0" stops them)"""
+    try:
+        s = json.load(open(os.path.join(ROOT, "data/state.json"), encoding="utf-8"))
+        if (s.get("settings") or {}).get("alerts") == "0":
+            return {"ok": True}
+    except Exception:
+        pass
+    if not os.environ.get("TELEGRAM_BOT_TOKEN"):
+        return outbox(msg)
+    return _curl("sendMessage", {"text": msg[:4000], "disable_web_page_preview": "true"})
+
+
 def photo(path, caption=""):
     if quiet():
         print("quiet: not sent to the owner:", str(caption)[:200]); return {"ok": True}
