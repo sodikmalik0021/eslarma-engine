@@ -11,20 +11,20 @@ INK, GOLD, GREEN, RED = (27, 28, 30), (178, 124, 28), (12, 104, 72), (196, 40, 3
 MIN_AGREE, MIN_COVER = 0.84, 0.35  # 2026-12-29: 7 of 8 lectures stopped on 0.45; words alone are fine, wrong pictures are not
 # stem of the Uzbek word -> thing. Higher in the list = more exact = wins inside one phrase.
 D = [(a, b.split()) for a, b in (
-    ("qush|chumchuq|kaptar|qaldirg'och", "bird"), ("ilmsiz|johil|fahm|aqlsiz|aqlli|aqlining", "bulb"), ("qor$|qorni$|qordan$|qorga$|qorda$|qori$|qorlar|qorbo'ron|qish$|qishda|qishning", "snow"),  # owner 2026-12-29
+    ("qush|chumchuq|kaptar|qaldirg'och", "bird"), ("ilmsiz|johil|fahm|aqlsiz|aqlli|aqlining", "bulb"), ("qor$|qorni$|qordan$|qorga$|qorda$|qorlar|qorbo'ron|qish$|qishda|qishning", "snow"),  # owner 2026-12-29
     ("kema", "ship"), ("telefon", "phone"), ("mashina", "car"), ("bank(?!rot)", "bank"), ("elak", "sieve"), ("olmaxon|aylanadi$|aylanib", "wheel"),
     ("kalit", "key"), ("garov", "lock"), ("asal|qiyom", "honey"), ("choy(?!shab)", "teapot"), ("masjid", "mosque"), ("namoz|sajda|ibodat|joynamoz", "prayermat"),
     ("nabi$|payg'ambar|rasul", "mosque"), ("isrof", "trash"), ("ovqat|taom|palov|oshpaz|yegan|yedik|yemagan|yemay|yesa$|mazali|qorin", "plov"), ("non$|nonni|nonning|rizq", "bread"),
     ("qarz|nasiya|kredit|foiz$|yuk$|yukni", "weight"), ("majbur|qulchilik|zanjir", "chain"), ("mansab|podsho|toj$|taxt$", "crown"),
     ("hadya|hadiya|sovg'a|ne'mat", "gift"), ("farzand|chaqaloq|go'dak|bolasi|bolani|bolalar|bola$|bolangiz|bolam", "cradle"), ("himoya|saqla[dny]|asra[dyn]|panoh|balodan|balolardan", "shield"),
     ("jahannam|do'zax|olov|g'azab|jazo", "fire"), ("qur'on|oyat|kitob|hadis|dalil|o'qiy|o'qish|ilm$|ilmni|darslik", "book"), ("dori|shifo|kasal|bemor", "medicine"),
-    ("biznes|tijorat|savdo|do'kon", "shop"), ("bozor|xarid", "basket"), ("sheyf|uvol", "briefcase"), ("mehnat|peshona|terlab", "shovel"), ("ishxona|ishing|ishini|ishlab$|ishlayot|ishga$|ishdan|ishi$|kasb", "briefcase"),
+    ("biznes|tijorat|savdo|do'kon", "shop"), ("bozor|xarid", "basket"), ("sheyf|uvol", "briefcase"), ("mehnat|peshona|terlab", "shovel"), ("ishxona|ishlab$|ishlayot|ishga$|ishdan|kasb", "briefcase"),
     ("daromad|oylig|maosh|xazina", "moneybag"), ("boylik|boyib|boy$|tilla$|tillani|oltin$|oltini|oltinni|oltinlar", "coins"), ("pul(?!siz)|dollar|so'm$|puli", "money coins moneybag"),
     ("adolat|halol|taroz|insof", "scales"), ("maqsad", "target"), ("sabr|umr", "hourglass"), ("vaqt|soat(?!chi)|kechiks|kechikib", "clock"),
     ("ildiz|tomir ot", "roots"), ("daraxt", "tree"), ("o'smay|o'sadi|o'sib|ko'karad", "sprout2"), ("uxla|uyqu|yotoq", "bed"), ("tun$|tunda|kechasi|kechqurun|oqshom", "moonstars"), ("quyosh|tong$|tongda|sahar", "sunny"),
-    ("yurak|qalb|ko'ngil|muhabbat|sevgi|mehr|rozi$|yaxshi ko'r", "heart"), ("nafs", "mirror"), ("uy$|uyi$|uyini|uyga|uying|uylar|xonadon", "house"), ("safar|yo'l$|yo'li$|yo'lga|yo'lda", "path"),
-    ("o'ttiz|qirq|yigirma|ellik|o'n$|o'nga|hafta|yillab|yillik|oyda$|ertaga|kelajak|ertangi", "page"), ("zikr|tasbeh|tasbih|alhamdulillah|subhanalloh", "tasbih"), ("fikr|aql|tushun|bilim|o'rgan", "bulb"),
-    ("nasihat|gap$|gapni|gapir|eshitib|so'z$|so'zi|so'zlar|maqta|yomonla", "bubble"), ("suv$|suvni|chanqo", "jug"), ("alloh", "mosque"))]
+    ("yurak|qalb|ko'ngil|muhabbat|sevgi|mehr|yaxshi ko'r", "heart"), ("nafs", "mirror"), ("uy$|uyi$|uyini|uyga|uying|uylar|xonadon", "house"), ("safar|yo'l$|yo'li$|yo'lga|yo'lda", "path"),
+    ("o'ttiz|qirq|yigirma|ellik|o'n$|o'nga|hafta|yillab|yillik|oyda$", "page"), ("zikr|tasbeh|tasbih|alhamdulillah|subhanalloh", "tasbih"), ("fikr|aql|tushun|bilim|o'rgan", "bulb"),
+    ("nasihat|gap$|gapni|gapir|eshitib|so'z$|so'zi|so'zlar|maqta|yomonla", "bubble"), ("suv$|suvni|chanqo", "jug"))]  # 2026-12-29: "Alloh" is not a mosque (owner: pictures did not match the words)
 OPEN = re.compile(r"\b(och|ochib|ochil\w*|ochadi|ochdi)\b")
 NOT = re.compile(r"yo'l\w* qo'y")  # "allowed", not a road
 BAD = re.compile(r"qarz|jazo|isrof|balo|xato|yomon|zarar|harom|gunoh|yopil|majbur|jahannam|yo'qot|qulchilik")
