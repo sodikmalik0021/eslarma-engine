@@ -1034,8 +1034,9 @@ def cmd_plan(src):
         return isinstance(m, dict) and all(str(m.get(k) or "").strip() for k in ("hook", "caption", "comment")) \
             and "#eslarma" in m["caption"] and len(m["hook"].split()) <= 8
     meta, mm = ask(f"{META_RULES}{_growth_notes()}\n\nSPEECH ({dur:.1f} s):\n{speech}", ok_meta, 900)
-    if not meta:
-        raise SystemExit("planner: no valid hook/caption from any model")
+    if not meta:  # 2026-12-29: every model was busy (429) and 7 lectures stopped -> the speaker's own words, no model needed
+        meta, mm = {"topic": "", "metaphor": "", "hook": "-", "caption": "#eslarma", "comment": DUA}, "none"
+        flags.append("title and caption without a model")
     models.add(mm)
     plan = {k: meta.get(k) for k in ("topic", "metaphor", "hook", "caption", "comment")}
     if not str(mm).startswith("gemini-"):  # a small model must not write Uzbek or Arabic of its own: only the speaker's words + fixed phrases
@@ -1045,9 +1046,13 @@ def cmd_plan(src):
             hk, _ = ask("From this speech choose the line that works best as the title of a short video: clear without context, intriguing, "
                         'on the main topic. Return ONLY JSON {"i": line number}.\n\n' + "\n".join(f"{i}: {x}" for i, x in enumerate(lines)),
                         lambda r: isinstance(r, dict) and str(r.get("i", "")).isdigit() and int(r["i"]) < len(lines), 60)
-        if not hk:
-            raise SystemExit("planner: no line of the speech fits as a title")
-        plan.update(safe_texts(lines[int(hk["i"])], rid))
+        if hk:
+            title = lines[int(hk["i"])]
+        else:  # 2026-12-29: no model answered -> a question the speaker asked, else his first short sentence
+            first = " ".join(subs[str(i)] for i in range(min(3, len(segs)))).split()
+            title = next((x for x in lines if x.endswith("?")), None) or (lines[0] if lines else " ".join(first[:6]).rstrip(",.;:") + "...")
+            flags.append("title chosen without a model")
+        plan.update(safe_texts(title, rid))
     plan["hook"], plan["cta"], plan["subtitles"] = uz_latin(plan["hook"]), "", subs
     calm_texts(plan)
 
