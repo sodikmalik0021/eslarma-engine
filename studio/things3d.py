@@ -370,7 +370,7 @@ def shoot(name,out,draft):
     start(); globals()[name]()
     S.render.engine='CYCLES'; S.cycles.samples=12 if draft else 24; S.cycles.use_denoising=True; S.cycles.max_bounces=8; S.cycles.caustics_refractive=False; S.cycles.caustics_reflective=False
     bpy.ops.mesh.primitive_plane_add(size=80,location=(0,0,-.002)); bpy.context.object.is_shadow_catcher=True; world((1,.98,.95),.42); area((-5,-4.5,6.5),1.8,1150,(1,.90,.76),(0,0,1.1)); area((5.5,-5,3.4),4,170,(.86,.93,1),(0,0,1.2)); area((2.5,6,5.5),2.5,620,(1,.95,.88),(0,0,1.3))
-    l,t,f=CAM.get(name,((0,-11,3.2),(0,0,1.55),74)); cam(l,t,f); S.render.film_transparent=True; S.render.resolution_x=S.render.resolution_y=1000; S.render.resolution_percentage=32 if draft else 80
+    l,t,f=CAM.get(name,((0,-11,3.2),(0,0,1.55),74)); cam(l,t,f); S.render.film_transparent=True; S.render.resolution_x=S.render.resolution_y=1000; S.render.resolution_percentage=32 if draft else 160  # 2026-12-29: 1600 px, things are no longer enlarged (sharp in the reel)
     S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.15
     S.render.image_settings.file_format='PNG'; S.render.image_settings.color_mode='RGBA'; S.render.filepath=os.path.abspath(os.path.join(out,name+'.png')); bpy.ops.render.render(write_still=True)
 if __name__=='__main__':
