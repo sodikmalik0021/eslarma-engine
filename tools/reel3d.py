@@ -11,6 +11,7 @@ INK, GOLD, GREEN, RED = (27, 28, 30), (178, 124, 28), (12, 104, 72), (196, 40, 3
 MIN_AGREE, MIN_COVER = 0.84, 0.45
 # stem of the Uzbek word -> thing. Higher in the list = more exact = wins inside one phrase.
 D = [(a, b.split()) for a, b in (
+    ("qush|chumchuq|kaptar|qaldirg'och", "bird"), ("qor$|qorni$|qordan$|qorga$|qorda$|qori$|qorlar|qorbo'ron|qish$|qishda|qishning", "snow"),  # owner 2026-12-29
     ("kema", "ship"), ("telefon", "phone"), ("mashina", "car"), ("bank(?!rot)", "bank"), ("elak", "sieve"), ("olmaxon|aylanadi$|aylanib", "wheel"),
     ("kalit", "key"), ("garov", "lock"), ("asal|qiyom", "honey"), ("choy(?!shab)", "teapot"), ("masjid", "mosque"), ("namoz|sajda|ibodat|joynamoz", "prayermat"),
     ("nabi$|payg'ambar|rasul", "mosque"), ("isrof", "trash"), ("ovqat|taom|palov|oshpaz|yegan|yedik|yemagan|yemay|yesa$|mazali|qorin", "plov"), ("non$|nonni|nonning|rizq", "bread"),
@@ -18,8 +19,8 @@ D = [(a, b.split()) for a, b in (
     ("hadya|hadiya|sovg'a|ne'mat", "gift"), ("farzand|chaqaloq|go'dak|bolasi|bolani|bolalar|bola$|bolangiz|bolam", "cradle"), ("himoya|saqla[dny]|asra[dyn]|panoh|balodan|balolardan", "shield"),
     ("jahannam|do'zax|olov|g'azab|jazo", "fire"), ("qur'on|oyat|kitob|hadis|dalil|o'qiy|o'qish|ilm$|ilmni|darslik", "book"), ("dori|shifo|kasal|bemor", "medicine"),
     ("biznes|tijorat|savdo|do'kon", "shop"), ("bozor|xarid", "basket"), ("sheyf|uvol", "briefcase"), ("mehnat|peshona|terlab", "shovel"), ("ishxona|ishing|ishini|ishlab$|ishlayot|ishga$|ishdan|ishi$|kasb", "briefcase"),
-    ("daromad|oylig|maosh|xazina", "moneybag"), ("boylik|boyib|boy$|tilla|oltin", "coins"), ("pul(?!siz)|dollar|so'm$|puli", "money coins moneybag"),
-    ("adolat|halol|taroz|insof", "scales"), ("maqsad", "target"), ("sabr|umr", "hourglass"), ("vaqt|soat|darrov|hozir$|kechiks|kechikib", "clock"),
+    ("daromad|oylig|maosh|xazina", "moneybag"), ("boylik|boyib|boy$|tilla$|tillani|oltin$|oltini|oltinni|oltinlar", "coins"), ("pul(?!siz)|dollar|so'm$|puli", "money coins moneybag"),
+    ("adolat|halol|taroz|insof", "scales"), ("maqsad", "target"), ("sabr|umr", "hourglass"), ("vaqt|soat(?!chi)|kechiks|kechikib", "clock"),
     ("ildiz|tomir ot", "roots"), ("daraxt", "tree"), ("o'smay|o'sadi|o'sib|ko'karad", "sprout2"), ("uxla|uyqu|yotoq", "bed"), ("tun$|tunda|kechasi|kechqurun|oqshom", "moonstars"), ("quyosh|tong$|tongda|sahar", "sunny"),
     ("yurak|qalb|ko'ngil|muhabbat|sevgi|mehr|rozi$|yaxshi ko'r", "heart"), ("nafs", "mirror"), ("uy$|uyi$|uyini|uyga|uying|uylar|xonadon", "house"), ("safar|yo'l$|yo'li$|yo'lga|yo'lda", "path"),
     ("o'ttiz|qirq|yigirma|ellik|o'n$|o'nga|hafta|yillab|yillik|oyda$|ertaga|kelajak|ertangi", "page"), ("zikr|tasbeh|tasbih|alhamdulillah|subhanalloh", "tasbih"), ("fikr|aql|tushun|bilim|o'rgan", "bulb"),
@@ -40,9 +41,12 @@ def low(w):
 def strong(ws): return max(range(len(ws)), key=lambda j: (not WEAK.match(low(ws[j])), len(low(ws[j]))))
 
 
+NUMW = re.compile(r"^(bir|ikki|uch|to'rt|besh|olti|yetti|sakkiz|to'qqiz|o'n|yigirma|o'ttiz|qirq|ellik|oltmish|yetmish|sakson|to'qson|yuz|ming)\w*(inchi|nchi)$")
+
+
 def thing(words, seen):
     """(thing, index of the word) or (None, None)"""
-    t = [low(w) for w in words]; full = " ".join(t)
+    t = ["" if NUMW.match(low(w)) else low(w) for w in words]; full = " ".join(t)  # 2026-12-29: "oltinchi yil" (2006) became gold coins
     if any(w.startswith("eshik") for w in t):
         i = next(k for k, w in enumerate(t) if w.startswith("eshik")); return ("dooropen" if OPEN.search(full) else "doorclosed"), i
     for i, w in enumerate(t):
