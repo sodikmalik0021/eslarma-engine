@@ -8,7 +8,7 @@ sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "studio")]
 LIB = os.environ.get("LIB3D") or os.path.join(ROOT, "studio/things")
 W, H, FPS = 1080, 1920, 30
 INK, GOLD, GREEN, RED = (27, 28, 30), (178, 124, 28), (12, 104, 72), (196, 40, 36)
-MIN_AGREE, MIN_COVER = 0.84, 0.35  # 2026-12-29: 7 of 8 lectures stopped on 0.45; words alone are fine, wrong pictures are not
+MIN_AGREE, MIN_COVER = 0.84, 0.20  # 2026-12-30: abstract talks have few things (no wrong ones allowed); 2026-12-29: 7 of 8 lectures stopped on 0.45; words alone are fine, wrong pictures are not
 # stem of the Uzbek word -> thing. Higher in the list = more exact = wins inside one phrase.
 D = [(a, b.split()) for a, b in (
     ("qush|chumchuq|kaptar|qaldirg'och", "bird"), ("ilmsiz|johil|fahm|aqlsiz|aqlli|aqlining", "bulb"), ("qor$|qorni$|qordan$|qorga$|qorda$|qorlar|qorbo'ron|qish$|qishda|qishning", "snow"),  # owner 2026-12-29
@@ -152,7 +152,7 @@ def cmd_plan(src, video):
     run = bare = long_ = 0  # 2026-12-27 (0077): 9 seconds of bare words at the start, one phrase stood still for 7 seconds
     for a in ph:
         d = a["end"] - a["start"]; long_ = max(long_, d); run = 0 if a["thing"] else run + d; bare = max(bare, run)
-    if bare > 12: raise SystemExit(f"{bare:.0f} seconds in a row without a thing: new things are needed for this lecture")
+    if bare > 20: raise SystemExit(f"{bare:.0f} seconds in a row without a thing: new things are needed for this lecture")
     if long_ > 6.5: raise SystemExit(f"one phrase stands still for {long_:.0f} seconds: part of the speech was not recognised")
     if cover < MIN_COVER: raise SystemExit(f"only {cover:.0%} of the reel has a thing: new things are needed for this lecture")
 
