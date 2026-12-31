@@ -8,7 +8,9 @@ from hand_reel import clips_of, remap, to_out, words_of
 rid, src, tpath, out = sys.argv[1:5]; os.makedirs(out, exist_ok=True)
 sp = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "specs.json"), encoding="utf-8"))[rid]
 tw = [w for s in json.load(open(tpath, encoding="utf-8"))["segments"] for w in s.get("words", [])]
-phr, vis = sp["phrases"], sp["vis"]; assert len(vis) == len(phr), "one visual per phrase"
+phr = sp["phrases"]
+vis = sp.get("vis", [ph[3] if len(ph) > 3 and ph[3] else "a:figure" for ph in phr])
+assert len(vis) == len(phr), "one visual per phrase"
 clips = clips_of(phr); m, _ = remap(clips)
 fl = [f"[0:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.04,afade=t=out:st={b-a-.06:.3f}:d=0.06[a{k}]" for k, (a, b) in enumerate(clips)]
 fl.append("".join(f"[a{k}]" for k in range(len(clips))) + f"concat=n={len(clips)}:v=0:a=1,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[ao]")
