@@ -3,73 +3,306 @@
   "hook": "Hozir bitta ko‘zingizni yumib ko‘ring",
   "caption": "Bitta ko‘zingizni yumib ko‘ring… Nimani sezdingiz? 👁\n\nSiz eng ko‘p shukr qiladigan ne’mat qaysi? Izohda yozing 👇",
   "phrases": [
-   [0.00, 10.18, "Ko‘rish ne’mati, eshitish ne’mati, yurish ne’mati, gapirish ne’mati, uyqu ne’mati, aql ne’mati.", "gift"],
-   [13.14, 16.74, "Mana, meni tiniq ko‘rib turibsizlar-a? Bitta ko‘zingizni tutib oling-da.", ""],
-   [19.40, 23.74, "Endi aniq ko‘rinmayaptimi? Xiralashib qoldimi?", ""],
-   [25.20, 28.92, "Endi eshitish ham boshqacha bo‘lib qoldimi?", ""],
-   [32.18, 40.08, "Sizga berilgan ne’matlarning barakasini, foydalarini sanasangiz, sanab tugata olmaysiz.", "tasbih"],
-   [41.64, 46.40, "Ustimizda ne’matlar shunaqa ko‘pki, borligini his qila olmay qolamiz.", "basket"],
-   [47.16, 52.18, "Qachon bilamiz u ne’matning qadrini? O‘sha ne’matni yo‘qotganimizda.", "hourglass"]
+   [
+    0.0,
+    10.18,
+    "Ko‘rish ne’mati, eshitish ne’mati, yurish ne’mati, gapirish ne’mati, uyqu ne’mati, aql ne’mati.",
+    "gift"
+   ],
+   [
+    13.14,
+    16.74,
+    "Mana, meni tiniq ko‘rib turibsizlar-a? Bitta ko‘zingizni tutib oling-da.",
+    ""
+   ],
+   [
+    19.4,
+    23.74,
+    "Endi aniq ko‘rinmayaptimi? Xiralashib qoldimi?",
+    ""
+   ],
+   [
+    25.2,
+    28.92,
+    "Endi eshitish ham boshqacha bo‘lib qoldimi?",
+    ""
+   ],
+   [
+    32.18,
+    40.08,
+    "Sizga berilgan ne’matlarning barakasini, foydalarini sanasangiz, sanab tugata olmaysiz.",
+    "tasbih"
+   ],
+   [
+    41.64,
+    46.4,
+    "Ustimizda ne’matlar shunaqa ko‘pki, borligini his qila olmay qolamiz.",
+    "basket"
+   ],
+   [
+    47.16,
+    52.18,
+    "Qachon bilamiz u ne’matning qadrini? O‘sha ne’matni yo‘qotganimizda.",
+    "hourglass"
+   ]
   ]
  },
  "0121": {
   "hook": "Buyragingiz har 20 soniyada nima qiladi?",
   "caption": "Buyragingiz har 20 soniyada nima qilishini bilarmidingiz? 🤍\n\nAllohning qaysi ne’matiga bugun shukr qildingiz? Izohda yozing 👇",
   "phrases": [
-   [0.00, 1.36, "Ikkita buyragimiz bor-a?", "question"],
-   [1.80, 6.58, "Roppa-rosa 20 soniyada har bitta buyragimiz bir tomchidan siydik chiqaradi.", "clock"],
-   [7.34, 10.64, "Ana shu to‘plangan siydik besh soat mobaynida ushlab turiladi.", "hourglass"],
-   [11.64, 14.36, "Siz bo‘lsa xotirjam yurasiz. Endi chiqarib yuborish kerakmi?", ""],
-   [15.30, 22.14, "Uni ham nazorat qilib turadigan poylaringiz bor. O‘z ixtiyoringiz bilan bo‘shatasiz, tamom.", "key"],
-   [22.96, 27.74, "Suvning kirishi ne’mat, chiqishi ham undan kam bo‘lmagan ne’mat.", "jug"],
-   [33.46, 38.06, "Agar Alloh taoloning ne’matlarini sanasangiz, adog‘iga yetkaza olmaysiz.", "tasbih"],
-   [39.88, 43.30, "Ey bandalar, sizlar sanashga ojiz bo‘lasizlar.", "heart"]
+   [
+    0.0,
+    1.36,
+    "Ikkita buyragimiz bor-a?",
+    "kidneys"
+   ],
+   [
+    1.8,
+    3.13,
+    "Roppa-rosa 20 soniyada",
+    "",
+    ""
+   ],
+   [
+    3.13,
+    6.58,
+    "har bitta buyragimiz bir tomchidan siydik chiqaradi.",
+    "",
+    ""
+   ],
+   [
+    7.34,
+    10.64,
+    "Ana shu to‘plangan siydik besh soat mobaynida ushlab turiladi.",
+    "bladder",
+    [
+     [
+      4,
+      "5 soat"
+     ]
+    ]
+   ],
+   [
+    11.64,
+    13.12,
+    "Siz bo‘lsa xotirjam yurasiz.",
+    "footprints"
+   ],
+   [
+    13.12,
+    14.36,
+    "Endi chiqarib yuborish kerakmi?",
+    "valve"
+   ],
+   [
+    15.3,
+    22.14,
+    "Uni ham nazorat qilib turadigan poylaringiz bor. O‘z ixtiyoringiz bilan bo‘shatasiz, tamom.",
+    "valve"
+   ],
+   [
+    22.96,
+    27.74,
+    "Suvning kirishi ne’mat, chiqishi ham undan kam bo‘lmagan ne’mat.",
+    "glass",
+    [
+     [
+      1,
+      "kirish ↓"
+     ],
+     [
+      4,
+      "chiqish ↑"
+     ]
+    ]
+   ],
+   [
+    33.46,
+    38.06,
+    "Agar Alloh taoloning ne’matlarini sanasangiz, adog‘iga yetkaza olmaysiz.",
+    "tasbih",
+    [
+     [
+      4,
+      "sanab bo‘lmaydi"
+     ]
+    ]
+   ],
+   [
+    39.88,
+    43.3,
+    "Ey bandalar, sizlar sanashga ojiz bo‘lasizlar.",
+    "tasbih"
+   ]
+  ],
+  "vis": [
+   "a:enter",
+   "a:kidney_back",
+   "a:kidney_drop",
+   "t",
+   "a:figure",
+   "t",
+   "t",
+   "s:47955",
+   "s:33545",
+   "s:34188"
   ]
  },
  "0123": {
   "hook": "Atrofga bir qarang — qanaqa go‘zal",
   "caption": "Qor, yomg‘ir, gul… Hammasi qanaqa go‘zal 🤍\n\nSizga eng go‘zal ko‘ringan narsa nima? Izohda yozing 👇",
   "phrases": [
-   [0.00, 2.12, "Qor yog‘ishini kuzating, qanaqa go‘zal.", "snow"],
-   [4.02, 6.24, "Yomg‘ir yog‘ishini bir eshiting, qanaqa go‘zal.", ""],
-   [7.30, 9.54, "Gulning o‘sib chiqishini ko‘ring, qanaqa go‘zal.", "sprout2"],
-   [10.80, 14.74, "Qaqshab yotgan yerga yomg‘ir yoqqandan keyin ko‘kat chiqqanini ko‘ring, qanaqa go‘zal.", "soil"],
-   [15.08, 18.72, "Chunki bu go‘zal bo‘lgan, Al-Jamil bo‘lgan Alloh azza va jallaning fe’lidan.", ""]
+   [
+    0.0,
+    2.12,
+    "Qor yog‘ishini kuzating, qanaqa go‘zal.",
+    "snow"
+   ],
+   [
+    4.02,
+    6.24,
+    "Yomg‘ir yog‘ishini bir eshiting, qanaqa go‘zal.",
+    ""
+   ],
+   [
+    7.3,
+    9.54,
+    "Gulning o‘sib chiqishini ko‘ring, qanaqa go‘zal.",
+    "sprout2"
+   ],
+   [
+    10.8,
+    14.74,
+    "Qaqshab yotgan yerga yomg‘ir yoqqandan keyin ko‘kat chiqqanini ko‘ring, qanaqa go‘zal.",
+    "soil"
+   ],
+   [
+    15.08,
+    18.72,
+    "Chunki bu go‘zal bo‘lgan, Al-Jamil bo‘lgan Alloh azza va jallaning fe’lidan.",
+    ""
+   ]
   ]
  },
  "0122": {
   "hook": "Soch olganda og‘risa nima bo‘lardi?",
   "caption": "Soch, tirnoq olganda og‘rimasligi ham ne’mat ekan… 🤍\n\nBuni o‘ylab ko‘rganmidingiz? Izohda yozing 👇",
   "phrases": [
-   [0.00, 9.38, "Faraz qiling: sochingizni, soqolingizni, tirnog‘ingizni kesgan paytda xuddi terini kesgandek og‘riq bo‘lsa,", ""],
-   [10.72, 12.96, "sochni bir yilda necha marta oldirardik?", "question"],
-   [14.96, 22.56, "Tirnoq olish uchun oyda bir poliklinikaga borib, qo‘lga ukol qildirib… keyin nima qilardik?", "medicine"],
-   [23.66, 29.98, "Agar Alloh taolo soch-soqolimizda, tirnoqlarimizda og‘riqni sezadigan nervlarni bor qilganida,", ""],
-   [29.98, 33.00, "biz mashaqqatda qolib ketardik.", "weight"],
-   [33.00, 36.40, "Lekin Allohga hamdu sanolar bo‘lsin. Bemalol.", "heart"]
+   [
+    0.0,
+    9.38,
+    "Faraz qiling: sochingizni, soqolingizni, tirnog‘ingizni kesgan paytda xuddi terini kesgandek og‘riq bo‘lsa,",
+    ""
+   ],
+   [
+    10.72,
+    12.96,
+    "sochni bir yilda necha marta oldirardik?",
+    "question"
+   ],
+   [
+    14.96,
+    22.56,
+    "Tirnoq olish uchun oyda bir poliklinikaga borib, qo‘lga ukol qildirib… keyin nima qilardik?",
+    "medicine"
+   ],
+   [
+    23.66,
+    29.98,
+    "Agar Alloh taolo soch-soqolimizda, tirnoqlarimizda og‘riqni sezadigan nervlarni bor qilganida,",
+    ""
+   ],
+   [
+    29.98,
+    33.0,
+    "biz mashaqqatda qolib ketardik.",
+    "weight"
+   ],
+   [
+    33.0,
+    36.4,
+    "Lekin Allohga hamdu sanolar bo‘lsin. Bemalol.",
+    "heart"
+   ]
   ]
  },
  "0112": {
   "hook": "Alloh va’dasini buzadimi?",
   "caption": "Alloh hech qachon va’dasiga xilof qilmaydi 🤍\n\nTavakkal qilib, natijasini ko‘rganmisiz? Izohda yozing 👇",
   "phrases": [
-   [0.86, 12.46, "Yagona Allohga qasamki, birodarlar, Alloh bandasiga bergan va’dasiga xilof qilganidan ko‘ra butun koinotning osti-usti bo‘lib ketgani osonroq.", ""],
-   [14.04, 15.34, "«Menga tavakkal qil.", "shield"],
-   [15.70, 18.28, "G‘aming Mening zimmamda. Menga qulligingni qil.", "prayermat"],
-   [18.44, 20.92, "Qo‘lingga baraka beraman», deb Alloh taolo va’da beryaptimi?", "basket"],
-   [21.58, 23.94, "Alloh hech qachon va’dasiga xilof qilmaydi.", "tick"]
+   [
+    0.86,
+    12.46,
+    "Yagona Allohga qasamki, birodarlar, Alloh bandasiga bergan va’dasiga xilof qilganidan ko‘ra butun koinotning osti-usti bo‘lib ketgani osonroq.",
+    ""
+   ],
+   [
+    14.04,
+    15.34,
+    "«Menga tavakkal qil.",
+    "shield"
+   ],
+   [
+    15.7,
+    18.28,
+    "G‘aming Mening zimmamda. Menga qulligingni qil.",
+    "prayermat"
+   ],
+   [
+    18.44,
+    20.92,
+    "Qo‘lingga baraka beraman», deb Alloh taolo va’da beryaptimi?",
+    "basket"
+   ],
+   [
+    21.58,
+    23.94,
+    "Alloh hech qachon va’dasiga xilof qilmaydi.",
+    "tick"
+   ]
   ]
  },
  "0115": {
   "hook": "«Vaqt yo‘q» deysizmi?",
   "caption": "Vaqt yo‘q emas, vaqtimizda tartib yo‘q ⏳\n\nSiz vaqtingizni qanday taqsimlaysiz? Izohda yozing 👇",
   "phrases": [
-   [0.00, 5.96, "Birodarlar, «vaqt yo‘q» deymiz. Vaqt bor! Nima yo‘q?", "clock"],
-   [7.34, 8.64, "Vaqtimizda tartib yo‘q.", "hourglass"],
-   [11.72, 13.86, "Yeyish, kiyish, yashash uchun ishlash kerak.", "briefcase"],
-   [13.98, 19.52, "Ishga bir vaqt, Alloh taologa ibodat qilish uchun bir vaqt, ilm talabi uchun bir vaqt.", "prayermat"],
-   [19.92, 23.26, "Bu vaqtlarning biri ikkinchisini egallab qo‘ymasligi kerak.", "scales"],
-   [24.08, 29.90, "Ish bilan band odam ilmdan beparvo qolgan. Ilmga sarflaydigan vaqtini ish olib qo‘ygan.", "book"]
+   [
+    0.0,
+    5.96,
+    "Birodarlar, «vaqt yo‘q» deymiz. Vaqt bor! Nima yo‘q?",
+    "clock"
+   ],
+   [
+    7.34,
+    8.64,
+    "Vaqtimizda tartib yo‘q.",
+    "hourglass"
+   ],
+   [
+    11.72,
+    13.86,
+    "Yeyish, kiyish, yashash uchun ishlash kerak.",
+    "briefcase"
+   ],
+   [
+    13.98,
+    19.52,
+    "Ishga bir vaqt, Alloh taologa ibodat qilish uchun bir vaqt, ilm talabi uchun bir vaqt.",
+    "prayermat"
+   ],
+   [
+    19.92,
+    23.26,
+    "Bu vaqtlarning biri ikkinchisini egallab qo‘ymasligi kerak.",
+    "scales"
+   ],
+   [
+    24.08,
+    29.9,
+    "Ish bilan band odam ilmdan beparvo qolgan. Ilmga sarflaydigan vaqtini ish olib qo‘ygan.",
+    "book"
+   ]
   ]
  }
 }
