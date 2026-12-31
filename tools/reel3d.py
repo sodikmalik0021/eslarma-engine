@@ -206,8 +206,11 @@ def word(s, sz, col):
 def layout(p):
     """[(text, time, x centre, base line, size, colour)] + lower edge"""
     up = lambda w: re.sub(r"[,.;:\"«»()]+$|^[\"«(]+", "", w).replace("'", "‘").upper()
-    ws = [(up(w), s) for w, s in p["words"]]; k = p["key"]; big = 1.0 if p["thing"] else 1.22
-    col = RED if BAD.search(low(p["words"][k][0])) else (GOLD if p["n"] % 2 == 0 else GREEN)
+    ws = [(up(w), s) for w, s in p["words"]]; k0 = p["key"]; big = 1.0 if p["thing"] else 1.22
+    # 2026-12-31 owner: "MUSIQA / MUSIQA" looked like a bug - a word the speaker repeats right away is shown once
+    keep = [i for i in range(len(ws)) if i == k0 or not ((i > 0 and ws[i][0] == ws[i - 1][0]) or (i + 1 == k0 and ws[i][0] == ws[k0][0]))]
+    ws = [ws[i] for i in keep]; k = keep.index(k0)
+    col = RED if BAD.search(low(p["words"][k0][0])) else (GOLD if p["n"] % 2 == 0 else GREEN)
     while True:
         n, m = int(108 * big), int(196 * big); lines = []
         for part in (range(0, k), [k], range(k + 1, len(ws))):
