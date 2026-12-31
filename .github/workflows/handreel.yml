@@ -1,0 +1,76 @@
+name: handreel
+# owner 2026-12-31: a hand-made reel in the approved style - anatomy inside a faceless glass body (Blender Cycles),
+# real footage where there is no organ (Mixkit, free licence), text only for private places. Plan -> render -> compose -> ready.
+on:
+  workflow_dispatch:
+    inputs:
+      id: { description: "reel id, e.g. 0121", required: true }
+      publish: { description: "1 = mark ready for the schedule", default: "1" }
+permissions: { contents: write }
+concurrency: { group: "handreel-${{ inputs.id }}" }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
+      - run: |
+          set -e; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ID=${{ inputs.id }}; git -C priv fetch -q --depth 1 origin refs/heads/videos:refs/remotes/origin/videos
+          git -C priv show origin/videos:src_$ID.mp4 > /tmp/src.mp4
+          python3 studio/hand/plan_reel.py $ID /tmp/src.mp4 priv/data/transcripts/src_$ID.mp4.best.json /tmp/plan
+      - uses: actions/upload-artifact@v4
+        with: { name: plan, path: /tmp/plan, retention-days: 2 }
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: /tmp/plan }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: |
+          python3 -c "f=open('/tmp/plan/frames.txt').read().split(); open('/tmp/mine.txt','w').write(' '.join(f[${{ matrix.part }}::20]))"
+          [ -s /tmp/mine.txt ] || { echo "no frames"; exit 0; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 ffmpeg > /dev/null && pip install -q bpy==5.3.1
+          python -W ignore studio/hand/anatomy.py /tmp/plan/anat.json list /tmp/mine.txt /tmp/f 50 | grep -E "Error|error" | tail -3 || true
+          mkdir -p /tmp/j; for p in /tmp/f/*.png; do ffmpeg -y -loglevel error -i $p -q:v 2 /tmp/j/$(basename $p .png).jpg; done; ls /tmp/j | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: "f${{ matrix.part }}", path: /tmp/j, retention-days: 2, if-no-files-found: ignore }
+  compose:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: /tmp/plan }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "f*", path: /tmp/af, merge-multiple: true }
+      - run: |
+          set -e; ID=${{ inputs.id }}
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null; pip install -q pillow
+          mkdir -p /tmp/pw && (cd /tmp/pw && npm i -s playwright-core@1.49 > /dev/null)
+          W=studio/hand/web; mkdir -p $W/fonts; cp /usr/share/fonts/opentype/inter/Inter-ExtraBold.otf $W/fonts/inter-xb.otf; cp /tmp/plan/data_$ID.js $W/
+          node $W/capov.mjs $ID /tmp/ov /tmp/plan/timeline.json
+          mkdir -p /tmp/af; python3 studio/hand/compose.py /tmp/plan /tmp/af /tmp/ov /tmp/eslarma_$ID.mp4
+          ffmpeg -y -loglevel error -ss 0.6 -i /tmp/eslarma_$ID.mp4 -frames:v 1 -q:v 2 /tmp/cover_$ID.jpg
+          git config --global user.name eslarma; git config --global user.email eslarma@users.noreply.github.com
+          git init -q /tmp/pv; cd /tmp/pv; git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin previews && git checkout -q FETCH_HEAD -b previews; mkdir -p p; cp /tmp/eslarma_$ID.mp4 p/reel_$ID.mp4; git add p; git commit -qm "reel $ID"; git push -q origin HEAD:previews; cd -
+          if [ "${{ inputs.publish }}" = 1 ]; then
+            cd priv; git fetch -q --depth 1 origin refs/heads/media && git worktree add -q --detach /tmp/media FETCH_HEAD; cd ..
+            mkdir -p /tmp/media/out; M=/tmp/media/out
+            [ -f $M/eslarma_$ID.mp4 ] && [ ! -f $M/prog_eslarma_$ID.mp4 ] && cp $M/eslarma_$ID.mp4 $M/prog_eslarma_$ID.mp4 || true
+            cp /tmp/eslarma_$ID.mp4 $M/; for s in "" _w _g; do cp /tmp/cover_$ID.jpg $M/cover_$ID$s.jpg; done
+            (cd /tmp/media && git add -A out && git commit -qm "media: hand-made anatomy reel $ID" && git push -q origin HEAD:refs/heads/media)
+            D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/eslarma_$ID.mp4)
+            for k in 1 2 3 4 5; do git -C priv fetch -q origin main && git -C priv reset -q --hard origin/main
+              python3 studio/hand/hand_publish.py studio/hand/specs.json $ID $D || true
+              (cd priv && git add -A data && git commit -qm "hand-made reel ready: $ID" && git push -q origin HEAD:main) && break; sleep 7; done
+          fi
