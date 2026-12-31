@@ -111,7 +111,7 @@ ORG = lungs + [heart, liver, stomach, gut, kL, kR, aorta, cava] + spine + renal 
 # ---------- head and nerves (lesson 0124 / 0122) ----------
 M.update({"brain": noisy(principled((.82, .5, .5), .5, sss=.3), 90, .9, .7), "eyewhite": principled((.95, .95, .93), .2, coat=.8),
           "iris": principled((.25, .45, .35), .3, emit=(.3, .7, .5), es=0), "pupil": principled((.02, .02, .02), .2), "nerve": principled((1, .85, .3), .4, emit=(1, .8, .25), es=0),
-          "cochlea": principled((.95, .8, .62), .35, sss=.2, emit=(1, .7, .3), es=0), "cart": principled((.9, .86, .8), .45, emit=(.6, .8, 1), es=0), "hair": noisy(principled((.16, .1, .06), .55, coat=.3), 400, .6, .45)})
+          "cochlea": principled((.95, .8, .62), .35, sss=.2, emit=(1, .7, .3), es=0), "cart": principled((.9, .86, .8), .45, emit=(.6, .8, 1), es=0), "hair": noisy(principled((.11, .07, .045), .8), 600, 1.0, .35)})
 brain = blob((0, .01, 1.75), (.072, .085, .06), M["brain"], deform=lambda x, y, z: (x, y, z - .25 * max(0, -z) ** 2))
 eyes = []
 for s in (-1, 1):
@@ -132,8 +132,6 @@ def nerve_paths():
               [(0, .075, .98), (s * .06, .03, .93), (s * .11, 0, .75), (s * .12, -.01, .52), (s * .13, .02, .1)],
               [(0, .075, 1.2), (s * .08, 0, 1.18), (s * .14, -.02, 1.12)], [(0, .075, 1.35), (s * .09, -.01, 1.36), (s * .15, -.02, 1.32)],
               [(s * .34, 0, .92), (s * .345, -.01, .88)], [(s * .34, 0, .92), (s * .33, .01, .87)], [(s * .13, .02, .1), (s * .13, -.05, .06)]]
-    for k in range(7):   # small nerves of the scalp: they end under the skin, never in the hair
-        u = -1.2 + k * .4; P.append([(0, .02, 1.8), (.06 * math.sin(u), .06 * math.cos(u) + .01, 1.83), (.088 * math.sin(u), .1 * math.cos(u) + .005, 1.8)])
     return P
 nerves = [tube(pts, .007, M["nerve"]) for pts in nerve_paths()]
 def hair_obj():
@@ -190,7 +188,7 @@ def place(t):
         for o in ORG:
             if o not in nerves and o not in spine and o is not brain: o.hide_render = True
     elif kind == "hair":         # head from behind and above: the hair has no nerves, the nerves stop under the skin
-        a = .35 * f - .2; look((.55 * math.sin(a), .55 * math.cos(a), 1.95), (0, 0, 1.72)); skin_fade.default_value = .7; G["nerve"] = 1.0; G["brain"] = .3
+        a = .35 * f + .5; look((.75 * math.sin(a), .75 * math.cos(a), 1.85), (0, 0, 1.68)); skin_fade.default_value = .7; G["nerve"] = 1.0; G["brain"] = .3
     elif kind == "figure":   # the whole person from outside, slow turn (walking calmly, the body as a whole)
         a = -.35 + .7 * f; look((3.0 * math.sin(a), -3.0 * math.cos(a), 1.15), (0, 0, 1.0)); skin_fade.default_value = 1
     elif kind == "chest":
@@ -202,7 +200,7 @@ def place(t):
     def em(m, v, col=None):
         b = M[m].node_tree.nodes["Principled BSDF"]; b.inputs["Emission Strength"].default_value = v
         if col: b.inputs["Emission Color"].default_value = (*col, 1)
-    em("brain", 1.2 * G.get("brain", 0), (1, .45, .5)); em("iris", 2.5 * G.get("eye", 0) * (1 - G.get("one", 0) * .5)); em("cochlea", 2.0 * G.get("ear", 0)); em("cart", 1.5 * G.get("throat", 0)); em("nerve", 3.0 * G.get("nerve", 0))
+    em("brain", .22 * G.get("brain", 0), (1, .45, .5)); em("iris", 2.0 * G.get("eye", 0) * (1 - G.get("one", 0) * .5)); em("cochlea", .45 * G.get("ear", 0)); em("cart", .3 * G.get("throat", 0)); em("nerve", .9 * G.get("nerve", 0))
     if kind in ("eyes", "eye_one", "ear", "brain", "throat"): hair.hide_render = True
     if G.get("one", 0) > .5: eyes[5].hide_render = eyes[6].hide_render = True   # the covered eye: no light comes in
 
