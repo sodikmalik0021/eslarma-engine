@@ -33,8 +33,8 @@ def bumpy(m, scale=18, strength=.25, dark=.75):
     L.new(t.outputs[0], rp.inputs[0]); L.new(rp.outputs[0], b.inputs["Base Color"]); return m
 def wood(m):
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]; L = nt.links
-    co = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.35, 3, .35)
-    w = nt.nodes.new("ShaderNodeTexWave"); w.inputs["Scale"].default_value = 3; w.inputs["Distortion"].default_value = 6; w.inputs["Detail"].default_value = 6
+    co = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.2, 18, 1.2)
+    w = nt.nodes.new("ShaderNodeTexNoise"); w.inputs["Scale"].default_value = 4; w.inputs["Detail"].default_value = 12; w.inputs["Distortion"].default_value = 1.5
     rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color = (.25, .12, .05, 1); rp.color_ramp.elements[1].color = (.55, .32, .15, 1)
     L.new(co.outputs["Object"], mp.inputs[0]); L.new(mp.outputs[0], w.inputs["Vector"]); L.new(w.outputs[0], rp.inputs[0]); L.new(rp.outputs[0], b.inputs["Base Color"])
     bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .15; L.new(w.outputs[0], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"]); return m
@@ -92,7 +92,7 @@ def sweep(m):  # infinite studio backdrop
     for i in range(len(prof) - 1): bm.faces.new((vs[0][i], vs[1][i], vs[1][i + 1], vs[0][i + 1]))
     bm.to_mesh(me); bm.free(); smooth(o, 0); add(o, m); o.location.z = -1.45; return o
 
-KID = (.36, .06, .05); kid_m = bumpy(mat(KID, .38, sss=.15, coat=.35), 22, .18, .7)
+KID = (.26, .04, .03); kid_m = bumpy(mat(KID, .42, sss=.08, coat=.15), 22, .2, .65)
 uret_m = mat((.85, .62, .35), .35, sss=.3)
 water_m = mat((.85, .93, 1), .02, trans=1, ior=1.33)
 wall_m = mat((.95, .72, .68), .25, trans=.75, ior=1.38, sss=.3)
@@ -122,11 +122,13 @@ else:            # museum: marble plinth, glass bell jar, spotlight
     area((4, -4, 2), (math.radians(70), 0, math.radians(45)), 6, 300, (1, .93, .85))
 
 # ---------- actors ----------
-kL = kidney("kL", (-.95, 0, .1), 1, kid_m); kR = kidney("kR", (.95, 0, .1), -1, kid_m)
+KS = .62 if LOOK == 5 else 1.0
+kL = kidney("kL", (-.95, 0, .1), 1, kid_m, KS); kR = kidney("kR", (.95, 0, .1), -1, kid_m, KS)
 uL = tube([(-.62, 0, .05), (-.4, 0, -.6), (-.12, 0, -1.2)], .05, uret_m); uR = tube([(.62, 0, .05), (.4, 0, -.6), (.12, 0, -1.2)], .05, uret_m)
+uL.scale = uR.scale = (KS, KS, KS)
 drops = [drop_obj(water_m if LOOK != 4 else water_m, .13) for _ in range(3)]
 bw, bl, cut = bladder(wall_m, liq_m)
-for o in (bw, bl): o.location = (0, 0, 0)
+for o in (bw, bl): o.location = (0, 0, 0); o.scale = (KS * 1.1,) * 3 if LOOK == 5 else (1, 1, 1)
 cam_d = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
 cam_d.lens = 50; cam_d.dof.use_dof = LOOK in (2, 3, 5); cam_d.dof.aperture_fstop = 2.2
 
@@ -140,15 +142,15 @@ def place(t):
     if clay_step: t = math.floor(t * 12) / 12   # stop-motion: 12 poses a second
     if t < S1:     # two kidneys, slow push in
         show([kL, kR, uL, uR], True); show(drops + [bw, bl], False)
-        f = t / S1; kL.location = (-.95, 0, .1); kR.location = (.95, 0, .1); kL.rotation_euler = kR.rotation_euler = (0, 0, .15 * math.sin(t))
+        f = t / S1; kL.location = (-.95 * KS, 0, .1); kR.location = (.95 * KS, 0, .1); kL.rotation_euler = kR.rotation_euler = (0, 0, .15 * math.sin(t))
         cam.location = Vector((0, -11.5 + 1.2 * f, .4)); look_at(cam, (0, 0, -.1)); cam_d.dof.focus_distance = (cam.location - Vector((0, 0, 0))).length
     elif t < S2:   # one kidney, a drop forms and falls every 1.2 s
         show([kL, uL], True); show([kR, uR, bw, bl], False)
         f = (t - S1) / (S2 - S1); kL.location = (0, 0, .5); kL.rotation_euler = (0, 0, .25 * math.sin(t * .6))
-        uL.location = (.95, 0, .45)
+        uL.location = (.95 * KS, 0, .45)
         for i, d in enumerate(drops):
             ph = (t - S1 - i * .4) % 1.2 / 1.2; d.hide_render = t - S1 < i * .4
-            d.location = (.82 - .2 * ph, 0, -.8 - 2.8 * ph ** 1.6); sc_ = .55 + .45 * min(1, ph * 5); d.scale = (sc_, sc_, sc_ * (1 + .25 * ph))
+            d.location = (.83 * KS - .2 * ph, 0, .4 - 1.2 * KS - 2.8 * ph ** 1.6); sc_ = .55 + .45 * min(1, ph * 5); d.scale = (sc_, sc_, sc_ * (1 + .25 * ph))
         cam.location = Vector((1.4 * math.sin(f * .8), -9.5 + .9 * f, .1)); look_at(cam, (.3, 0, -.6)); cam_d.dof.focus_distance = (cam.location - Vector((0, 0, -.2))).length
     else:          # the bladder slowly fills
         show([bw, bl], True); show([kL, kR, uL, uR] + drops, False)
