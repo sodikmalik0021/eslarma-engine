@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
       - run: |
-          set -e; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          set -e; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q numpy pillow
           ID=${{ inputs.id }}; git -C priv fetch -q --depth 1 origin refs/heads/videos:refs/remotes/origin/videos
           git -C priv show origin/videos:src_$ID.mp4 > /tmp/src.mp4
           python3 studio/hand/plan_reel.py $ID /tmp/src.mp4 priv/data/transcripts/src_$ID.mp4.best.json /tmp/plan
