@@ -6,7 +6,8 @@ spec: {"fps":24, "shots":[{"t0":0,"t1":1.6,"cam":"enter"|"kidney_back"|"kidney_d
 import bpy, bmesh, math, sys, os, json
 from mathutils import Vector
 
-SPEC = json.load(open(sys.argv[1])); F0, F1, OUT = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+SPEC = json.load(open(sys.argv[1])); OUT = sys.argv[4]
+FRAMES = [int(x) for x in open(sys.argv[3]).read().split()] if sys.argv[2] == "list" else list(range(int(sys.argv[2]), int(sys.argv[3]) + 1))
 RES = int(sys.argv[5]) if len(sys.argv) > 5 else 50
 FPS = SPEC.get("fps", 24)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -14,7 +15,7 @@ sc = bpy.context.scene
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 24; sc.cycles.use_denoising = True
 sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 24
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1080, 1920, RES; sc.render.fps = FPS
-sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "Medium High Contrast"
+sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "Medium Contrast"
 sc.render.image_settings.file_format = "PNG"; sc.render.film_transparent = False
 W = bpy.data.worlds.new("w"); sc.world = W; W.use_nodes = True
 
@@ -43,9 +44,9 @@ def glass_skin():
     L.new(tr.outputs[0], mix.inputs[1]); L.new(em.outputs[0], mix.inputs[2]); L.new(mix.outputs[0], out.inputs[0]);
     return m
 SKIN = glass_skin()
-M = {"lung": noisy(principled((.85, .45, .45), .55, sss=.3), 60, .25, .75), "heart": noisy(principled((.55, .06, .06), .35, sss=.2, coat=.3), 30, .3),
-     "liver": noisy(principled((.33, .08, .05), .3, sss=.15, coat=.4), 25, .2), "stomach": noisy(principled((.85, .5, .45), .45, sss=.3), 40, .3),
-     "gut": noisy(principled((.9, .62, .55), .45, sss=.3), 50, .35), "kidney": noisy(principled((.5, .07, .05), .35, sss=.1, coat=.35), 30, .25),
+M = {"lung": noisy(principled((.7, .3, .32), .55, sss=.3), 60, .3, .7), "heart": noisy(principled((.55, .06, .06), .35, sss=.2, coat=.3), 30, .3),
+     "liver": noisy(principled((.33, .08, .05), .3, sss=.15, coat=.4), 25, .2), "stomach": noisy(principled((.75, .38, .35), .45, sss=.3), 40, .3),
+     "gut": noisy(principled((.78, .45, .4), .45, sss=.3), 50, .35), "kidney": noisy(principled((.32, .035, .03), .38, sss=.08, coat=.3), 30, .25),
      "artery": principled((.75, .05, .05), .3, coat=.3), "vein": principled((.12, .22, .65), .3, coat=.3), "ureter": principled((.9, .78, .55), .4, sss=.2),
      "bone": noisy(principled((.93, .9, .82), .5), 30, .2, .85), "glow": principled((1, .3, .2), .3, emit=(1, .25, .15), es=0),
      "drop": principled((1, .9, .45), .1, emit=(1, .85, .3), es=6)}
@@ -107,11 +108,11 @@ drop = blob((.055, .05, 1.07), (.007, .007, .009), M["drop"]); drop.hide_render 
 ORG = lungs + [heart, liver, stomach, gut, kL, kR, aorta, cava] + spine + renal + ureters
 
 # light: bright clinical
-bg = W.node_tree.nodes["Background"]; bg.inputs["Color"].default_value = (.72, .82, .95, 1); bg.inputs["Strength"].default_value = .8
+bg = W.node_tree.nodes["Background"]; bg.inputs["Color"].default_value = (.62, .74, .9, 1); bg.inputs["Strength"].default_value = .7
 def area(loc, energy, size=2, col=(1, 1, 1)):
     bpy.ops.object.light_add(type="AREA", location=loc); l = bpy.context.object; l.data.energy = energy; l.data.size = size; l.data.color = col
     d = Vector((0, 0, 1.15)) - l.location; l.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); return l
-area((1.5, -2.5, 2.2), 250); area((-2, -1.5, 1.6), 120, 3, (.85, .92, 1)); area((0, 2.5, 2), 180, 2, (1, .95, .9))
+area((1.5, -2.5, 2.2), 130); area((-2, -1.5, 1.6), 60, 3, (.85, .92, 1)); area((0, 2.5, 2), 100, 2, (1, .95, .9))
 camd = bpy.data.cameras.new("c"); cam = bpy.data.objects.new("c", camd); sc.collection.objects.link(cam); sc.camera = cam; camd.lens = 50; camd.clip_start = .005
 camd.dof.use_dof = True; camd.dof.aperture_fstop = 2.8
 
@@ -131,6 +132,8 @@ def place(t):
     elif kind == "kidney_drop":  # one kidney close, a drop runs down the ureter every 1.2 s
         look(lerp((.2, .38, 1.12), (.16, .32, 1.09), f), (.06, .05, 1.07)); skin_fade.default_value = .2; glow = .35
         u = ((t - sh["t0"]) % 1.2) / 1.2; drop.hide_render = False; drop.location = lerp((.055, .05, 1.07), (.05, .04, 1.0), min(1, u * 1.6)) if u < .62 else lerp((.05, .04, 1.0), (.035, .02, .93), (u - .62) / .38)
+    elif kind == "figure":   # the whole person from outside, slow turn (walking calmly, the body as a whole)
+        a = -.35 + .7 * f; look((3.0 * math.sin(a), -3.0 * math.cos(a), 1.15), (0, 0, 1.0)); skin_fade.default_value = 1
     elif kind == "chest":
         look(lerp((.25, -.9, 1.35), (.15, -.6, 1.3), f), (0, 0, 1.3)); skin_fade.default_value = .4
     else:                   # "none": text only (owner: private places are never shown)
@@ -139,5 +142,5 @@ def place(t):
         b = k.data.materials[0].node_tree.nodes["Principled BSDF"]; b.inputs["Emission Color"].default_value = (1, .3, .15, 1); b.inputs["Emission Strength"].default_value = 1.6 * glow
 
 os.makedirs(OUT, exist_ok=True)
-for fr in range(F0, F1 + 1):
+for fr in FRAMES:
     place(fr / FPS); sc.render.filepath = os.path.join(OUT, f"f{fr:05d}.png"); bpy.ops.render.render(write_still=True); print("DONE", fr, flush=True)
