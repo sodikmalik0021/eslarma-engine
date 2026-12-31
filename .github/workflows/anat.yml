@@ -1,0 +1,45 @@
+name: anat
+# owner 2026-12-31: go into a (faceless) person and show the organ in its place. Blender Cycles, free. Output -> branch previews.
+on:
+  workflow_dispatch:
+    inputs:
+      spec: { description: "spec file in studio/hand", default: "anat_0121.json" }
+      out: { description: "output name", default: "anat" }
+      frames: { description: "'all' or frame numbers", default: "all" }
+permissions: { contents: write }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - env: { PART: "${{ matrix.part }}", SPEC: "studio/hand/${{ inputs.spec }}", FR: "${{ inputs.frames }}" }
+        run: |
+          if [ "$FR" != all ] && [ "$PART" != 0 ]; then exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 ffmpeg > /dev/null && pip install -q bpy==5.3.1
+          mkdir -p /tmp/o
+          if [ "$FR" = all ]; then N=$(python -c "import json;s=json.load(open('$SPEC'));print(int(s['dur']*s['fps']))"); a=$((PART*N/10)); b=$(((PART+1)*N/10-1))
+            python -W ignore studio/hand/anatomy.py $SPEC $a $b /tmp/f 50 | grep -E "Error|error" | tail -3
+            ffmpeg -y -loglevel error -framerate 24 -start_number $a -i /tmp/f/f%05d.png -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 16 -pix_fmt yuv420p /tmp/o/p$(printf %02d $PART).mp4
+          else for f in $FR; do python -W ignore studio/hand/anatomy.py $SPEC $f $f /tmp/f 50 | grep -E "Error|error" | tail -3; ffmpeg -y -loglevel error -i /tmp/f/f$(printf %05d $f).png -vf scale=540:960 -q:v 3 /tmp/o/s$f.jpg; done; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: "p${{ matrix.part }}", path: /tmp/o, retention-days: 2, if-no-files-found: ignore }
+  store:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/o, merge-multiple: true }
+      - env: { OUTN: "${{ inputs.out }}" }
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
+          mkdir -p out; for f in /tmp/o/s*.jpg; do [ -f "$f" ] && cp "$f" out/${OUTN}_$(basename $f); done
+          if ls /tmp/o/p*.mp4 >/dev/null 2>&1; then for f in $(ls /tmp/o/p*.mp4 | sort); do echo "file '$f'"; done > /tmp/l.txt; ffmpeg -y -loglevel error -f concat -safe 0 -i /tmp/l.txt -c copy out/$OUTN.mp4; fi
+          git init -q; git config user.name eslarma; git config user.email eslarma@users.noreply.github.com
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin previews && git checkout -q FETCH_HEAD -b previews
+          mkdir -p p; cp out/* p/; git add p; git commit -qm "anat preview"; git push -q origin HEAD:previews
