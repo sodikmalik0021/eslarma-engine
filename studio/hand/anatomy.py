@@ -111,7 +111,7 @@ ORG = lungs + [heart, liver, stomach, gut, kL, kR, aorta, cava] + spine + renal 
 # ---------- head and nerves (lesson 0124 / 0122) ----------
 M.update({"brain": noisy(principled((.82, .5, .5), .5, sss=.3), 90, .9, .7), "eyewhite": principled((.95, .95, .93), .2, coat=.8),
           "iris": principled((.25, .45, .35), .3, emit=(.3, .7, .5), es=0), "pupil": principled((.02, .02, .02), .2), "nerve": principled((1, .85, .3), .4, emit=(1, .8, .25), es=0),
-          "cochlea": principled((.95, .8, .62), .35, sss=.2, emit=(1, .7, .3), es=0), "cart": principled((.9, .86, .8), .45, emit=(.6, .8, 1), es=0), "hair": principled((.12, .08, .05), .45)})
+          "cochlea": principled((.95, .8, .62), .35, sss=.2, emit=(1, .7, .3), es=0), "cart": principled((.9, .86, .8), .45, emit=(.6, .8, 1), es=0), "hair": noisy(principled((.16, .1, .06), .55, coat=.3), 400, .6, .45)})
 brain = blob((0, .01, 1.75), (.072, .085, .06), M["brain"], deform=lambda x, y, z: (x, y, z - .25 * max(0, -z) ** 2))
 eyes = []
 for s in (-1, 1):
@@ -132,17 +132,17 @@ def nerve_paths():
               [(0, .075, .98), (s * .06, .03, .93), (s * .11, 0, .75), (s * .12, -.01, .52), (s * .13, .02, .1)],
               [(0, .075, 1.2), (s * .08, 0, 1.18), (s * .14, -.02, 1.12)], [(0, .075, 1.35), (s * .09, -.01, 1.36), (s * .15, -.02, 1.32)],
               [(s * .34, 0, .92), (s * .345, -.01, .88)], [(s * .34, 0, .92), (s * .33, .01, .87)], [(s * .13, .02, .1), (s * .13, -.05, .06)]]
+    for k in range(7):   # small nerves of the scalp: they end under the skin, never in the hair
+        u = -1.2 + k * .4; P.append([(0, .02, 1.8), (.06 * math.sin(u), .06 * math.cos(u) + .01, 1.83), (.088 * math.sin(u), .1 * math.cos(u) + .005, 1.8)])
     return P
-nerves = [tube(pts, .004, M["nerve"]) for pts in nerve_paths()]
+nerves = [tube(pts, .007, M["nerve"]) for pts in nerve_paths()]
 def hair_obj():
-    cu = bpy.data.curves.new("hair", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = .0009; cu.bevel_resolution = 1; import random; rnd = random.Random(3)
-    for i in range(700):
-        u = rnd.random() * 2 * math.pi; v = rnd.random() * .95
-        if math.sin(u) < -.55 and v < .55: continue   # no hair on the face side
-        d = Vector((math.cos(u) * math.sin(v * 1.6), math.sin(u) * math.sin(v * 1.6), math.cos(v * 1.6))); base = Vector((0, 0, 1.72)) + Vector((d.x * .097, d.y * .112, d.z * .127))
-        sp = cu.splines.new("POLY"); sp.points.add(3); n = d.normalized()
-        for k in range(4): q = base + n * (.004 * k) + Vector((0, .012 * k * k * .25, -.01 * k * k * .3)); sp.points[k].co = (*q, 1)
-    o = bpy.data.objects.new("hair", cu); sc.collection.objects.link(o); cu.materials.append(M["hair"]); return o
+    """hair as a soft cap of short strands' volume (owner: details, no sticks): a shell over the skull, open at the face"""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=40, radius=1, location=(0, 0, 1.72)); o = bpy.context.object
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    kill = [v for v in bm.verts if v.co.z < -.05 or (v.co.y < -.35 and v.co.z < .55) or (abs(v.co.x) > .8 and v.co.z < .2)]
+    bmesh.ops.delete(bm, geom=kill, context="VERTS"); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.04); bm.to_mesh(o.data); bm.free()
+    o.scale = (.101, .117, .131); o.data.materials.append(M["hair"]); return smooth(o, 1)
 hair = hair_obj()
 HEAD = [brain] + eyes + coch + [trachea] + bronchi
 ORG += HEAD + nerves + [hair]
@@ -185,10 +185,12 @@ def place(t):
         a = -.4 + .6 * f; look((.32 * math.sin(a), -.32 * math.cos(a), 1.9), (0, .01, 1.75)); skin_fade.default_value = .45; G["brain"] = 1
     elif kind == "throat":       # speaking: the windpipe and voice box
         look(lerp((.36, -.18, 1.58), (.3, -.14, 1.54), f), (0, -.03, 1.52)); skin_fade.default_value = .5; G["throat"] = 1
-    elif kind == "nerves":       # the whole nervous system lights up, a signal runs along it
-        look(lerp((0, -3.1, 1.12), (0, -2.4, 1.15), f), (0, 0, 1.05)); skin_fade.default_value = .8; G["nerve"] = .6 + .4 * math.sin(t * 6) ** 2
-    elif kind == "hair":         # hair on the head, seen from behind and above
-        a = .3 * f; look((.25 * math.sin(a), .32 * math.cos(a), 1.95), (0, 0, 1.76)); skin_fade.default_value = .8; G["nerve"] = .3
+    elif kind == "nerves":       # the nervous system lights up (organs dimmed so the nerves read), a signal runs along it
+        a = -.25 + .5 * f; look((1.6 * math.sin(a), -1.6 * math.cos(a), 1.3), (0, 0, 1.15)); skin_fade.default_value = .55; G["nerve"] = 1.2 + .8 * math.sin(t * 5) ** 2
+        for o in ORG:
+            if o not in nerves and o not in spine and o is not brain: o.hide_render = True
+    elif kind == "hair":         # head from behind and above: the hair has no nerves, the nerves stop under the skin
+        a = .35 * f - .2; look((.55 * math.sin(a), .55 * math.cos(a), 1.95), (0, 0, 1.72)); skin_fade.default_value = .7; G["nerve"] = 1.0; G["brain"] = .3
     elif kind == "figure":   # the whole person from outside, slow turn (walking calmly, the body as a whole)
         a = -.35 + .7 * f; look((3.0 * math.sin(a), -3.0 * math.cos(a), 1.15), (0, 0, 1.0)); skin_fade.default_value = 1
     elif kind == "chest":
@@ -201,6 +203,7 @@ def place(t):
         b = M[m].node_tree.nodes["Principled BSDF"]; b.inputs["Emission Strength"].default_value = v
         if col: b.inputs["Emission Color"].default_value = (*col, 1)
     em("brain", 1.2 * G.get("brain", 0), (1, .45, .5)); em("iris", 2.5 * G.get("eye", 0) * (1 - G.get("one", 0) * .5)); em("cochlea", 2.0 * G.get("ear", 0)); em("cart", 1.5 * G.get("throat", 0)); em("nerve", 3.0 * G.get("nerve", 0))
+    if kind in ("eyes", "eye_one", "ear", "brain", "throat"): hair.hide_render = True
     if G.get("one", 0) > .5: eyes[5].hide_render = eyes[6].hide_render = True   # the covered eye: no light comes in
 
 os.makedirs(OUT, exist_ok=True)
