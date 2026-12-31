@@ -64,6 +64,7 @@ def thing(words, seen):
 
 
 HALL = re.compile(r"^(musiqa|musika|music|subtitr\\w*|obuna\\w*)$")
+MUS = re.compile(r"^(musiq|musik|music|muzik|muzyk)")
 
 
 def phrases(src, plan):
@@ -86,7 +87,8 @@ def phrases(src, plan):
             ws.append(w)
         # 2026-12-31 owner: the domla never said "musiqa" - the recogniser writes "Musiqa, musiqa..." over background sound; such repeated words are dropped
         b = lambda w: re.sub(r"[^a-z‘']", "", low(w["w"]))
-        ws = [w for k, w in enumerate(ws) if not (HALL.match(b(w)) and any(0 <= j < len(ws) and b(ws[j]) == b(w) for j in (k - 1, k + 1)))]
+        # owner 2026-12-31: background music may play, but the word "musiqa" (any form) is never written on the screen
+        ws = [w for k, w in enumerate(ws) if not (MUS.match(b(w)) or (HALL.match(b(w)) and any(0 <= j < len(ws) and b(ws[j]) == b(w) for j in (k - 1, k + 1))))]
         if not ws: continue
         cur = []
         for k, w in enumerate(ws):
