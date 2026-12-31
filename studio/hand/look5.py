@@ -11,7 +11,7 @@ S1, S2 = 1.6, 6.5   # shot changes
 random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 40 if LOOK != 5 else 20; sc.cycles.use_denoising = True
+sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 16; sc.render.resolution_percentage = 50; sc.cycles.use_denoising = True
 sc.cycles.max_bounces = 8; sc.cycles.transmission_bounces = 8; sc.cycles.caustics_reflective = False
 sc.render.resolution_x, sc.render.resolution_y = 1080, 1920; sc.render.fps = FPS
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
