@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>const Q=new URLSearchParams(location.search);document.write('<script src="data_'+Q.get('id')+'.js"><\/script>')</script>
+<script>
+// captions only, transparent, laid over the picture (hook on top, spoken word in yellow, text-only parts big in the middle)
+const W=1080,H=1920,YEL="#FFD84D",cv=document.getElementById("c"),c=cv.getContext("2d");let D;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>{x=clamp(x);return 1-Math.pow(1-x,3)};
+function wrapWords(ws,font,maxw){c.font=font;const L=[];let cur=[];ws.forEach((w,i)=>{const t=cur.concat([i]).map(j=>ws[j][0]).join(" ");if(cur.length&&c.measureText(t).width>maxw){L.push(cur);cur=[]}cur.push(i)});if(cur.length)L.push(cur);return L}
+function screensOf(ws,font,maxw,per){const G=[];let cur=[];ws.forEach((w,i)=>{cur.push(i);if(/[.?!]$/.test(w[0])&&i+1<ws.length){G.push(cur);cur=[]}});if(cur.length)G.push(cur);
+ const out=[];G.forEach(g=>{const ls=wrapWords(g.map(i=>ws[i]),font,maxw).map(l=>l.map(j=>g[j]));for(let i=0;i<ls.length;i+=per)out.push(ls.slice(i,i+per))});return out}
+function phraseAt(t){let i=0;D.phrases.forEach((p,j)=>{if(t>=p.start-.08)i=j});return i}
+function captionAt(t,font,maxw,per){const p=D.phrases[phraseAt(t)],sc=screensOf(p.words,font,maxw,per);let k=0;sc.forEach((s,j)=>{if(t>=p.words[s[0][0]][1]-.05)k=j});
+ return sc[k].map(ln=>ln.map(w=>{const[s,ws,we]=p.words[w],nx=w+1<p.words.length?p.words[w+1][1]:p.end+.4;return{s,ws,on:t>=ws-.04,cur:t>=ws-.04&&t<Math.max(we,nx-.02)}}))}
+function sh(s,x,y,fill){c.lineJoin="round";c.strokeStyle="rgba(0,0,0,.55)";c.lineWidth=10;c.strokeText(s,x,y);c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=18;c.fillStyle=fill;c.fillText(s,x,y);c.shadowBlur=0}
+window.render=t=>{c.clearRect(0,0,W,H);const hw=D.hook.split(" "),hf="800 60px Inter",hl=wrapWords(hw.map(w=>[w]),hf,900);
+ c.save();c.globalAlpha=ease(t/.4);c.font=hf;c.textAlign="center";c.textBaseline="middle";hl.forEach((ln,i)=>sh(ln.map(j=>hw[j]).join(" "),W/2,170+i*74,"#fff"));c.restore();
+ if(t>=.25){const only=window.TO.some(([a,b])=>t>=a&&t<b),font=only?"800 100px Inter":"800 74px Inter",lines=captionAt(t,font,900,only?3:2),lh=only?124:92,top=(only?960:1480)-lh*lines.length/2;
+  c.save();c.font=font;c.textBaseline="middle";const sp=c.measureText(" ").width;
+  lines.forEach((ln,li)=>{const L=ln.map(w=>c.measureText(w.s).width);let x=W/2-(L.reduce((a,b)=>a+b,0)+sp*(L.length-1))/2;const y=top+li*lh+lh/2;
+   ln.forEach((w,j)=>{if(w.on){const s=w.cur?1+.08*Math.max(0,1-(t-w.ws)/.2):1;c.save();c.translate(x+L[j]/2,y);c.scale(s,s);c.textAlign="center";sh(w.s,0,0,w.cur?YEL:"#fff");c.restore()}x+=L[j]+sp})});c.restore()}
+ const ce=ease((t-(window.DUR-2.6))/.35);if(ce>0){const s=.85+.15*ce;c.save();c.globalAlpha=ce;c.translate(W/2,1700);c.scale(s,s);c.font="800 48px Inter";const tx="Kerakli odamga yuboring  \u279C",tw=c.measureText(tx).width;
+  c.fillStyle=YEL;c.beginPath();c.roundRect(-tw/2-44,-50,tw+88,100,50);c.fill();c.fillStyle="#1d1d1f";c.textAlign="center";c.textBaseline="middle";c.fillText(tx,0,2);c.restore()}
+ const p=clamp(t/window.DUR);c.fillStyle="rgba(255,255,255,.35)";c.fillRect(90,1860,900,6);c.fillStyle=YEL;c.fillRect(90,1860,900*p,6)};
+(async()=>{const f=new FontFace("Inter","url(fonts/inter-xb.otf)",{weight:"800"});await f.load();document.fonts.add(f);D=window.DATA;
+ D.phrases.forEach(p=>{p.start=p.words[0][1];p.end=p.words[p.words.length-1][2]});window.DUR=D.dur+.35;window.TO=Q.get("to")?JSON.parse(Q.get("to")):[];window.READY=true})();
+</script></body></html>
