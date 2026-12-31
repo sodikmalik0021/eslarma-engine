@@ -1,0 +1,42 @@
+name: claude_hand
+# owner 2026-12-31: one week of reels made by hand by Claude. Renders the given ids from studio/hand/specs.json,
+# saves them to the media branch (the program's own render is kept as out/prog_eslarma_<id>.mp4) and marks them ready.
+on:
+  workflow_dispatch:
+    inputs:
+      ids: { description: "ids, space separated", required: true }
+permissions: { contents: read }
+concurrency: { group: claude_hand }
+jobs:
+  hand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: sodikmalik0021/eslarma-bot, ref: main, path: priv, ssh-key: "${{ secrets.DATA_KEY }}" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null
+          pip install --quiet pillow numpy
+      - env: { IDS: "${{ github.event.inputs.ids }}" }
+        run: |
+          set -e
+          cd priv; git config user.name eslarma; git config user.email eslarma@users.noreply.github.com
+          git fetch -q --depth 1 origin refs/heads/videos:refs/remotes/origin/videos
+          git fetch -q --depth 1 origin refs/heads/media && git worktree add -q --detach /tmp/media FETCH_HEAD; cd ..
+          mkdir -p out
+          for id in $IDS; do
+            git -C priv show origin/videos:src_$id.mp4 > /tmp/src_$id.mp4
+            python3 studio/hand/hand_reel.py studio/hand/specs.json $id /tmp/src_$id.mp4 priv/data/transcripts/src_$id.mp4.best.json studio/things out/eslarma_$id.mp4 | tee /tmp/r_$id.json
+            ffmpeg -y -loglevel error -ss 0.5 -i out/eslarma_$id.mp4 -frames:v 1 -q:v 2 out/cover_$id.jpg
+            mkdir -p /tmp/media/out
+            [ -f /tmp/media/out/eslarma_$id.mp4 ] && [ ! -f /tmp/media/out/prog_eslarma_$id.mp4 ] && cp /tmp/media/out/eslarma_$id.mp4 /tmp/media/out/prog_eslarma_$id.mp4
+            cp out/eslarma_$id.mp4 /tmp/media/out/; for s in "" _w _g; do cp out/cover_$id.jpg /tmp/media/out/cover_$id$s.jpg; done
+          done
+          (cd /tmp/media && git add -A out && git commit -qm "media: hand-made reels $IDS (Claude)" && git push -q origin HEAD:refs/heads/media)
+          for k in 1 2 3 4 5; do
+            git -C priv fetch -q --depth 20 origin main && git -C priv reset -q --hard origin/main
+            ok=1; for id in $IDS; do python3 studio/hand/hand_publish.py studio/hand/specs.json $id "$(python3 -c "import json;print(json.load(open('/tmp/r_$id.json'))['duration'])")" || ok=0; done
+            (cd priv && git add -A data && git commit -qm "hand-made reels ready: $IDS (Claude)" && git push -q origin HEAD:main) && break
+            sleep 7
+          done
