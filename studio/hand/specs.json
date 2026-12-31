@@ -183,6 +183,13 @@
     "Chunki bu go‘zal bo‘lgan, Al-Jamil bo‘lgan Alloh azza va jallaning fe’lidan.",
     ""
    ]
+  ],
+  "vis": [
+   "s:25106",
+   "s:18312",
+   "s:34627",
+   "s:45360",
+   "s:26532"
   ]
  },
  "0122": {
@@ -261,6 +268,13 @@
     "Alloh hech qachon va’dasiga xilof qilmaydi.",
     "tick"
    ]
+  ],
+  "vis": [
+   "s:14145",
+   "s:26112",
+   "s:33545",
+   "s:48769",
+   "s:17547"
   ]
  },
  "0115": {
@@ -303,6 +317,14 @@
     "Ish bilan band odam ilmdan beparvo qolgan. Ilmga sarflaydigan vaqtini ish olib qo‘ygan.",
     "book"
    ]
+  ],
+  "vis": [
+   "s:28897",
+   "s:28901",
+   "s:100887",
+   "s:3826",
+   "s:3672",
+   "s:50726"
   ]
  }
 }
