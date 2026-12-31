@@ -1,0 +1,5 @@
+{"fps": 24, "dur": 10.4, "shots": [
+ {"t0": 0, "t1": 1.7, "cam": "enter"},
+ {"t0": 1.7, "t1": 3.6, "cam": "kidney_back"},
+ {"t0": 3.6, "t1": 6.5, "cam": "kidney_drop"},
+ {"t0": 6.5, "t1": 10.5, "cam": "none"}]}
