@@ -63,6 +63,9 @@ def thing(words, seen):
     return None, None
 
 
+HALL = re.compile(r"^(musiqa|musika|music|subtitr\\w*|obuna\\w*)$")
+
+
 def phrases(src, plan):
     from auto_reel import paths
     from plan_util import build_words2
@@ -81,6 +84,10 @@ def phrases(src, plan):
             if ws and low(w["w"]) in ("ga", "da", "ni") and len(low(ws[-1]["w"])) > 2:  # "besh ga" -> "beshga"
                 ws[-1] = dict(ws[-1], w=ws[-1]["w"].rstrip(",.") + w["w"], e=w["e"]); continue
             ws.append(w)
+        # 2026-12-31 owner: the domla never said "musiqa" - the recogniser writes "Musiqa, musiqa..." over background sound; such repeated words are dropped
+        b = lambda w: re.sub(r"[^a-z‘']", "", low(w["w"]))
+        ws = [w for k, w in enumerate(ws) if not (HALL.match(b(w)) and any(0 <= j < len(ws) and b(ws[j]) == b(w) for j in (k - 1, k + 1)))]
+        if not ws: continue
         cur = []
         for k, w in enumerate(ws):
             cur.append(w); d = w["e"] - cur[0]["s"]; left = len(ws) - k - 1
