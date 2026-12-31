@@ -14,7 +14,7 @@ sc = bpy.context.scene
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 24; sc.cycles.use_denoising = True
 sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 24
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1080, 1920, RES; sc.render.fps = FPS
-sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Base Contrast"
+sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "Medium High Contrast"
 sc.render.image_settings.file_format = "PNG"; sc.render.film_transparent = False
 W = bpy.data.worlds.new("w"); sc.world = W; W.use_nodes = True
 
@@ -45,7 +45,7 @@ def glass_skin():
 SKIN = glass_skin()
 M = {"lung": noisy(principled((.85, .45, .45), .55, sss=.3), 60, .25, .75), "heart": noisy(principled((.55, .06, .06), .35, sss=.2, coat=.3), 30, .3),
      "liver": noisy(principled((.33, .08, .05), .3, sss=.15, coat=.4), 25, .2), "stomach": noisy(principled((.85, .5, .45), .45, sss=.3), 40, .3),
-     "gut": noisy(principled((.9, .62, .55), .45, sss=.3), 50, .35), "kidney": noisy(principled((.42, .07, .05), .35, sss=.15, coat=.35), 30, .25),
+     "gut": noisy(principled((.9, .62, .55), .45, sss=.3), 50, .35), "kidney": noisy(principled((.5, .07, .05), .35, sss=.1, coat=.35), 30, .25),
      "artery": principled((.75, .05, .05), .3, coat=.3), "vein": principled((.12, .22, .65), .3, coat=.3), "ureter": principled((.9, .78, .55), .4, sss=.2),
      "bone": noisy(principled((.93, .9, .82), .5), 30, .2, .85), "glow": principled((1, .3, .2), .3, emit=(1, .25, .15), es=0),
      "drop": principled((1, .9, .45), .1, emit=(1, .85, .3), es=6)}
@@ -107,7 +107,7 @@ drop = blob((.055, .05, 1.07), (.007, .007, .009), M["drop"]); drop.hide_render 
 ORG = lungs + [heart, liver, stomach, gut, kL, kR, aorta, cava] + spine + renal + ureters
 
 # light: bright clinical
-bg = W.node_tree.nodes["Background"]; bg.inputs["Color"].default_value = (.86, .92, 1, 1); bg.inputs["Strength"].default_value = .9
+bg = W.node_tree.nodes["Background"]; bg.inputs["Color"].default_value = (.72, .82, .95, 1); bg.inputs["Strength"].default_value = .8
 def area(loc, energy, size=2, col=(1, 1, 1)):
     bpy.ops.object.light_add(type="AREA", location=loc); l = bpy.context.object; l.data.energy = energy; l.data.size = size; l.data.color = col
     d = Vector((0, 0, 1.15)) - l.location; l.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); return l
