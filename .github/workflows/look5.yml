@@ -1,0 +1,47 @@
+name: look5
+# owner 2026-12-31: five realistic looks to choose from (Blender Cycles on the runners, free). Output -> branch previews.
+on:
+  workflow_dispatch:
+    inputs:
+      frames: { description: "'all' or frame numbers for stills", default: "all" }
+      looks: { description: "looks", default: "1 2 3 4 5" }
+permissions: { contents: write }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { look: [1, 2, 3, 4, 5], part: [0, 1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - env: { FR: "${{ inputs.frames }}", LOOKS: "${{ inputs.looks }}", LOOK: "${{ matrix.look }}", PART: "${{ matrix.part }}" }
+        run: |
+          case " $LOOKS " in *" $LOOK "*) ;; *) echo skip; exit 0;; esac
+          if [ "$FR" != all ] && [ "$PART" != 0 ]; then exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 ffmpeg > /dev/null && pip install -q bpy==5.3.1
+          mkdir -p /tmp/o
+          if [ "$FR" = all ]; then N=250; a=$((PART*N/4)); b=$(((PART+1)*N/4-1))
+            python -W ignore studio/hand/look5.py $LOOK $a $b /tmp/f | grep -E "DONE|Error|error" | tail -3
+            ffmpeg -y -loglevel error -framerate 24 -start_number $a -i /tmp/f/f%05d.png -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p /tmp/o/l${LOOK}_p${PART}.mp4
+          else for f in $FR; do python -W ignore studio/hand/look5.py $LOOK $f $f /tmp/f | grep -E "Error|error" | tail -3; ffmpeg -y -loglevel error -i /tmp/f/f$(printf %05d $f).png -q:v 3 /tmp/o/l${LOOK}_s$f.jpg; done; fi
+          ls -la /tmp/o
+      - uses: actions/upload-artifact@v4
+        with: { name: "l${{ matrix.look }}p${{ matrix.part }}", path: /tmp/o, retention-days: 2, if-no-files-found: ignore }
+  store:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/o, merge-multiple: true }
+      - run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
+          mkdir -p out; cp /tmp/o/*.jpg out/ 2>/dev/null || true
+          for l in 1 2 3 4 5; do ls /tmp/o/l${l}_p*.mp4 >/dev/null 2>&1 || continue; for p in 0 1 2 3; do [ -f /tmp/o/l${l}_p$p.mp4 ] && echo "file '/tmp/o/l${l}_p$p.mp4'"; done > /tmp/l$l.txt
+            ffmpeg -y -loglevel error -f concat -safe 0 -i /tmp/l$l.txt -c copy out/look$l.mp4; done
+          ls -la out
+          git init -q; git config user.name eslarma; git config user.email eslarma@users.noreply.github.com
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin previews && git checkout -q FETCH_HEAD -b previews || git checkout -q -b previews
+          mkdir -p p; cp out/* p/ 2>/dev/null; git add p; git commit -qm "previews" && git push -q origin HEAD:previews
