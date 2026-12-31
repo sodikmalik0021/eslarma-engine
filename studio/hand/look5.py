@@ -11,7 +11,7 @@ S1, S2 = 1.6, 6.5   # shot changes
 random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 40; sc.cycles.use_denoising = True
+sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 40 if LOOK != 5 else 20; sc.cycles.use_denoising = True
 sc.cycles.max_bounces = 8; sc.cycles.transmission_bounces = 8; sc.cycles.caustics_reflective = False
 sc.render.resolution_x, sc.render.resolution_y = 1080, 1920; sc.render.fps = FPS
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
@@ -33,7 +33,7 @@ def bumpy(m, scale=18, strength=.25, dark=.75):
     L.new(t.outputs[0], rp.inputs[0]); L.new(rp.outputs[0], b.inputs["Base Color"]); return m
 def wood(m):
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]; L = nt.links
-    co = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1, 12, 1)
+    co = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.35, 3, .35)
     w = nt.nodes.new("ShaderNodeTexWave"); w.inputs["Scale"].default_value = 3; w.inputs["Distortion"].default_value = 6; w.inputs["Detail"].default_value = 6
     rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color = (.25, .12, .05, 1); rp.color_ramp.elements[1].color = (.55, .32, .15, 1)
     L.new(co.outputs["Object"], mp.inputs[0]); L.new(mp.outputs[0], w.inputs["Vector"]); L.new(w.outputs[0], rp.inputs[0]); L.new(rp.outputs[0], b.inputs["Base Color"])
@@ -52,8 +52,8 @@ def add(o, m): o.data.materials.append(m); return o
 def kidney(name, loc, flip, m, size=1.0):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=48, radius=1, location=(0, 0, 0)); o = bpy.context.object; o.name = name
     for v in o.data.vertices:
-        x, y, z = v.co; x *= .62; y *= .38; z *= 1.0
-        x -= .34 * math.exp(-(z * z) / .09) * max(0, x + .2) * 1.6   # the hilum: the bean's inner notch
+        x, y, z = v.co; x *= .56; y *= .36; z *= 1.0
+        x -= .17 * math.exp(-(z * z) / .07) * max(0, x + .25) * 1.6   # the hilum: the bean's inner notch
         x += .08 * (1 - z * z)
         v.co = Vector((x * flip, y, z))
     o.scale = (size, size, size); o.location = loc; smooth(o, 1); add(o, m); return o
@@ -90,9 +90,9 @@ def sweep(m):  # infinite studio backdrop
     import bmesh; bm = bmesh.new(); prof = [(0, -8, 0)] + [(0, 3 + 2 * math.sin(a), 2 - 2 * math.cos(a)) for a in [i / 12 * math.pi / 2 for i in range(13)]] + [(0, 5, 12)]
     vs = [[bm.verts.new((x, y, z)) for (_, y, z) in prof] for x in (-15, 15)]
     for i in range(len(prof) - 1): bm.faces.new((vs[0][i], vs[1][i], vs[1][i + 1], vs[0][i + 1]))
-    bm.to_mesh(me); bm.free(); smooth(o, 0); add(o, m); return o
+    bm.to_mesh(me); bm.free(); smooth(o, 0); add(o, m); o.location.z = -1.45; return o
 
-KID = (.48, .09, .07); kid_m = bumpy(mat(KID, .32, sss=.35, coat=.5), 22, .18, .72)
+KID = (.36, .06, .05); kid_m = bumpy(mat(KID, .38, sss=.15, coat=.35), 22, .18, .7)
 uret_m = mat((.85, .62, .35), .35, sss=.3)
 water_m = mat((.85, .93, 1), .02, trans=1, ior=1.33)
 wall_m = mat((.95, .72, .68), .25, trans=.75, ior=1.38, sss=.3)
@@ -128,7 +128,7 @@ drops = [drop_obj(water_m if LOOK != 4 else water_m, .13) for _ in range(3)]
 bw, bl, cut = bladder(wall_m, liq_m)
 for o in (bw, bl): o.location = (0, 0, 0)
 cam_d = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
-cam_d.lens = 70; cam_d.dof.use_dof = LOOK in (2, 3, 5); cam_d.dof.aperture_fstop = 2.2
+cam_d.lens = 50; cam_d.dof.use_dof = LOOK in (2, 3, 5); cam_d.dof.aperture_fstop = 2.2
 
 def kf(o, path, frame, val):
     setattr(o, path, val); o.keyframe_insert(path, frame=frame)
@@ -141,7 +141,7 @@ def place(t):
     if t < S1:     # two kidneys, slow push in
         show([kL, kR, uL, uR], True); show(drops + [bw, bl], False)
         f = t / S1; kL.location = (-.95, 0, .1); kR.location = (.95, 0, .1); kL.rotation_euler = kR.rotation_euler = (0, 0, .15 * math.sin(t))
-        cam.location = Vector((0, -7.5 + 1.0 * f, .6)); look_at(cam, (0, 0, -.1)); cam_d.dof.focus_distance = (cam.location - Vector((0, 0, 0))).length
+        cam.location = Vector((0, -11.5 + 1.2 * f, .4)); look_at(cam, (0, 0, -.1)); cam_d.dof.focus_distance = (cam.location - Vector((0, 0, 0))).length
     elif t < S2:   # one kidney, a drop forms and falls every 1.2 s
         show([kL, uL], True); show([kR, uR, bw, bl], False)
         f = (t - S1) / (S2 - S1); kL.location = (0, 0, .5); kL.rotation_euler = (0, 0, .25 * math.sin(t * .6))
@@ -149,12 +149,12 @@ def place(t):
         for i, d in enumerate(drops):
             ph = (t - S1 - i * .4) % 1.2 / 1.2; d.hide_render = t - S1 < i * .4
             d.location = (.82 - .2 * ph, 0, -.8 - 2.8 * ph ** 1.6); sc_ = .55 + .45 * min(1, ph * 5); d.scale = (sc_, sc_, sc_ * (1 + .25 * ph))
-        cam.location = Vector((1.2 * math.sin(f * .8), -6.2 + .8 * f, .2)); look_at(cam, (.3, 0, -.4)); cam_d.dof.focus_distance = (cam.location - Vector((0, 0, -.2))).length
+        cam.location = Vector((1.4 * math.sin(f * .8), -9.5 + .9 * f, .1)); look_at(cam, (.3, 0, -.6)); cam_d.dof.focus_distance = (cam.location - Vector((0, 0, -.2))).length
     else:          # the bladder slowly fills
         show([bw, bl], True); show([kL, kR, uL, uR] + drops, False)
         f = (t - S2) / (DUR - S2); level = -.75 + 1.05 * min(1, f * 1.1)
         cut.location = (0, 0, level - 1); bw.rotation_euler = bl.rotation_euler = (0, 0, t * .2)
-        cam.location = Vector((3.8 * math.sin(.6 + f * .5), -3.8 * math.cos(.6 + f * .5), .5)); look_at(cam, (0, 0, -.1)); cam_d.dof.focus_distance = (cam.location - Vector((0, 0, 0))).length
+        cam.location = Vector((6.2 * math.sin(.6 + f * .5), -6.2 * math.cos(.6 + f * .5), .6)); look_at(cam, (0, 0, -.1)); cam_d.dof.focus_distance = (cam.location - Vector((0, 0, 0))).length
 
 os.makedirs(OUT, exist_ok=True)
 for fr in range(F0, F1 + 1):
