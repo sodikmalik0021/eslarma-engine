@@ -1,0 +1,23 @@
+name: stock
+# owner 2026-12-31: a "real footage" look - free Mixkit clips (Mixkit licence: free, no attribution) cut to the lesson; first shot = rendered kidneys.
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  stock:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          git init -q; git config user.name eslarma; git config user.email eslarma@users.noreply.github.com
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin previews && git checkout -q FETCH_HEAD -b previews
+          get() { for q in 1080 720; do curl -sfL -o /tmp/$1.mp4 "https://assets.mixkit.co/videos/$1/$1-$q.mp4" && return 0; done; return 1; }
+          get 181; get 28901
+          V="fps=24,scale=-2:1920:flags=lanczos,crop=1080:1920,setsar=1,eq=saturation=1.05:contrast=1.03"
+          ffmpeg -y -loglevel error -i p/look1.mp4 -t 1.6 -vf "fps=24,setsar=1" -an -c:v libx264 -crf 16 -pix_fmt yuv420p /tmp/a.mp4
+          ffmpeg -y -loglevel error -i /tmp/181.mp4 -vf "$V,setpts=1.0*PTS" -t 4.9 -an -c:v libx264 -crf 16 -pix_fmt yuv420p /tmp/b.mp4
+          ffmpeg -y -loglevel error -i /tmp/28901.mp4 -vf "$V" -t 4.5 -an -c:v libx264 -crf 16 -pix_fmt yuv420p /tmp/c.mp4
+          ffmpeg -y -loglevel error -i /tmp/a.mp4 -i /tmp/b.mp4 -i /tmp/c.mp4 -filter_complex "[0][1]xfade=transition=fade:duration=0.3:offset=1.45[ab];[ab][2]xfade=transition=fade:duration=0.3:offset=5.9,format=yuv420p" -c:v libx264 -crf 16 p/stock.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 p/stock.mp4
+          git add p/stock.mp4; git commit -qm "stock look"; git push -q origin HEAD:previews
